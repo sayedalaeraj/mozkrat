@@ -1,5 +1,5 @@
 /* مذكرة التفوق — service worker */
-const CACHE = 'mozkrat-v4';
+const CACHE = 'mozkrat-v5';
 const SHELL = [
   './',
   'index.html',
@@ -12,7 +12,9 @@ const SHELL = [
   'maskable-512.png',
   'apple-touch-icon.png',
   'sayed-hero.jpg',
-  'sayed.jpg'
+  'sayed.jpg',
+  'akhbarona.png',
+  'og-image.jpg'
 ];
 
 self.addEventListener('install', e => {

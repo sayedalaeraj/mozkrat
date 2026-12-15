@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://sayedalaeraj.github.io/mozkrat/sitemap.xml
