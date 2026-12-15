@@ -285,6 +285,24 @@
 </nav>
 
 <audio id="welcomeAudio" src="welcome.mp3" preload="none" playsinline hidden></audio>
+
+<button class="assist-fab" id="assistFab" aria-label="المساعد">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9.4 9.4 0 0 1-2.8-.4L4 21l1.5-4.2A8.4 8.4 0 1 1 21 11.5Z"/></svg>
+</button>
+
+<div class="assist" id="assist" hidden>
+  <div class="assist-head">
+    <strong>المساعد</strong>
+    <button class="assist-x" id="assistClose" aria-label="إغلاق">×</button>
+  </div>
+  <div class="assist-log" id="assistLog" aria-live="polite"></div>
+  <div class="assist-chips" id="assistChips"></div>
+  <form class="assist-form" id="assistForm" autocomplete="off">
+    <input id="assistInput" type="text" placeholder="اكتب أو اختار من فوق…" aria-label="سؤال للمساعد">
+    <button type="submit" aria-label="إرسال">إرسال</button>
+  </form>
+</div>
+
 <div class="welcome" id="welcome" hidden>
   <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
     <span class="welcome-badge">مذكرة التفوق</span>

@@ -421,7 +421,7 @@ function initNav() {
 /* ---------- welcome message + voice ---------- */
 const WELCOME_KEY = 'mt_welcome_seen';
 const PLAYED_KEY = 'mt_welcome_played';
-const WELCOME_TEXT = 'أهلاً بك مع الأستاذ السيد الأعرج. شرح، ومذكرات، ومراجعة، وكل حاجة.';
+const WELCOME_TEXT = 'أهلاً بيك في موقع الأستاذ السيد. أقدر أساعدك إزاي؟';
 const WELCOME_AUDIO = 'welcome.mp3';
 
 function showWelcome() {
@@ -554,6 +554,148 @@ function initWelcome() {
   if (!seen) setTimeout(showWelcome, 700);
 }
 
+
+/* ---------- المساعد (بحث محلي) ---------- */
+const ASSIST_GREETING = 'أهلاً بيك في موقع الأستاذ السيد. أقدر أساعدك إزاي؟';
+const ASSIST_CHIPS = ['مذكرة أولى إعدادي', 'نماذج تالتة إعدادي', 'تقييمات وزارية', 'فيديوهات الشرح', 'حل الكتب'];
+const ASSIST_KIND = [
+  { re: /(مذكر|ملزم|ملازم|ملزمه|مذكره)/, kind: 'مذكرات وملازم' },
+  { re: /(نموذج|نماذج|امتحان|امتحانات|استرشادي|استرشاديه)/, kind: 'نماذج امتحانات' },
+  { re: /(تقييم|تقييمات)/, kind: 'تقييمات وزارية' },
+  { re: /(حل|حلول|اجاب|اجابه|اجابات)/, kind: 'حل الكتب' },
+  { re: /(فيديو|فيديوهات|شرح|يوتيوب)/, kind: '__video' }
+];
+
+function assistIntent(q) {
+  const n = norm(q);
+  let kind = '';
+  for (const k of ASSIST_KIND) { if (k.re.test(n)) { kind = k.kind; break; } }
+  let grade = '';
+  for (const g of GRADE_ORDER) {
+    const gn = norm(g);
+    const parts = gn.split(' ').filter(p => p.length > 2);
+    if (n.includes(gn) || (parts.length && parts.every(p => n.includes(p)))) { grade = g; break; }
+  }
+  const words = n.split(' ').filter(w => w.length > 2 && !/^(في|من|على|عن|لو|مع|هو|هي|ايه|إيه|عايز|عاوز|محتاج)$/.test(w));
+  return { kind, grade, words };
+}
+
+function assistSearch(q) {
+  const { kind, grade, words } = assistIntent(q);
+  const videoMode = kind === '__video';
+  const pool = videoMode ? DATA.videos.map(v => ({ video: v })) : GROUPS.map(g => ({ group: g }));
+  const out = [];
+  for (const entry of pool) {
+    const it = entry.group || entry.video;
+    const hay = norm([it.t, it.g, it.k, it.term].join(' '));
+    let s = 0;
+    if (grade && it.g && norm(it.g) === norm(grade)) s += 6;
+    if (kind && !videoMode && it.k === kind) s += 4;
+    for (const w of words) {
+      if (hay.includes(w)) s += 2;
+      if (norm(it.t).startsWith(w)) s += 2;
+    }
+    if (s > 0) out.push({ it, s, video: videoMode });
+  }
+  out.sort((x, y) => y.s - x.s || (y.it.d || '').localeCompare(x.it.d || ''));
+  return out.slice(0, 5);
+}
+
+function assistBot(text) {
+  const log = $('#assistLog');
+  const d = document.createElement('div');
+  d.className = 'amsg bot';
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+function assistUser(text) {
+  const log = $('#assistLog');
+  const d = document.createElement('div');
+  d.className = 'amsg user';
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+function assistResults(list) {
+  const log = $('#assistLog');
+  list.forEach(r => {
+    const it = r.it;
+    const b = document.createElement('button');
+    b.className = 'acard';
+    const meta = r.video ? 'فيديو شرح' : [it.k, it.g].filter(Boolean).join(' · ');
+    b.innerHTML = '<img src="' + esc(it.img || 'icon-192.png') + '" alt="" loading="lazy"><div><strong>' +
+      esc(it.t) + '</strong><small>' + esc(meta) + '</small></div>';
+    b.addEventListener('click', () => {
+      if (r.video) { window.open('https://www.youtube.com/watch?v=' + encodeURIComponent(it.id), '_blank', 'noopener'); return; }
+      closeAssist();
+      openSheet(it);
+    });
+    log.appendChild(b);
+  });
+  log.scrollTop = log.scrollHeight;
+}
+function assistAsk(q) {
+  const text = (q || '').trim();
+  if (!text) return;
+  assistUser(text);
+  const res = assistSearch(text);
+  if (res.length) {
+    assistBot(res.length === 1 ? 'لقيت ده:' : 'أقرب ' + AR_NUM(res.length) + ' نتائج:');
+    assistResults(res);
+  } else {
+    assistBot('مفيش حاجة بالاسم ده، جرّب كلمة تانية أو اختار صف:');
+    const log = $('#assistLog');
+    const wrap = document.createElement('div');
+    wrap.className = 'assist-chips';
+    wrap.style.padding = '0';
+    GRADE_ORDER.forEach(g => {
+      const b = document.createElement('button');
+      b.textContent = g;
+      b.addEventListener('click', () => assistAsk(g));
+      wrap.appendChild(b);
+    });
+    log.appendChild(wrap);
+    log.scrollTop = log.scrollHeight;
+  }
+}
+function openAssist() {
+  const p = $('#assist');
+  if (!p) return;
+  p.hidden = false;
+  if (!p.dataset.greet) {
+    p.dataset.greet = '1';
+    assistBot(ASSIST_GREETING);
+    const chips = $('#assistChips');
+    chips.innerHTML = '';
+    ASSIST_CHIPS.forEach(t => {
+      const b = document.createElement('button');
+      b.textContent = t;
+      b.addEventListener('click', () => assistAsk(t));
+      chips.appendChild(b);
+    });
+    tryWelcomeAudio(false);
+  }
+  setTimeout(() => { const i = $('#assistInput'); if (i) i.focus(); }, 120);
+}
+function closeAssist() {
+  const p = $('#assist');
+  if (p) p.hidden = true;
+}
+function initAssist() {
+  const fab = $('#assistFab');
+  if (!fab) return;
+  fab.addEventListener('click', () => { $('#assist').hidden ? openAssist() : closeAssist(); });
+  $('#assistClose').addEventListener('click', closeAssist);
+  $('#assistForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const i = $('#assistInput');
+    assistAsk(i.value);
+    i.value = '';
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAssist(); });
+}
+
 function initInstall() {
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault(); deferredPrompt = e;
@@ -609,7 +751,7 @@ function initSW() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initNav(); initWelcome(); initInstall(); initOnline(); initPhoto(); initSW();
+  initNav(); initWelcome(); initAssist(); initInstall(); initOnline(); initPhoto(); initSW();
   loadData().then(() => {
     const p = new URLSearchParams(location.search).get('tab');
     if (p && document.getElementById('view-' + p)) go(p);
