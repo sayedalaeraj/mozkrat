@@ -421,7 +421,7 @@ function initNav() {
 /* ---------- welcome message + voice ---------- */
 const WELCOME_KEY = 'mt_welcome_seen';
 const SPOKEN_KEY = 'mt_welcome_spoken';
-const WELCOME_TEXT = 'أهلاً بك في مذكرة التفوق. الأستاذ السيد الأعرج. مذكرات وملازم الرياضيات، ونماذج الامتحانات وحلولها، وفيديوهات الشرح، لجميع المراحل.';
+const WELCOME_TEXT = 'أهلاً بك مع الأستاذ السيد الأعرج. شرح، ومذكرات، ومراجعة، وكل حاجة.';
 /* لو اتحط ملف صوتي في الريبو اسمه welcome.mp3، ده اللي هيتشغل قبل صوت الجهاز */
 const WELCOME_AUDIO = 'welcome.mp3';
 
@@ -519,6 +519,8 @@ function initWelcome() {
   if (listen) listen.addEventListener('click', e => { e.preventDefault(); toggleWelcomeAudio(); });
   const again = $('#welcomeAgain');
   if (again) again.addEventListener('click', () => showWelcome());
+  const barListen = $('#welcomeBarListen');
+  if (barListen) barListen.addEventListener('click', () => toggleWelcomeAudio());
   const listenAgain = $('#listenAgain');
   if (listenAgain) listenAgain.addEventListener('click', () => toggleWelcomeAudio());
   if ('speechSynthesis' in window) {
