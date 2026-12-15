@@ -338,7 +338,7 @@ function openSheet(g) {
       ${g.p ? `<a class="btn btn-line" href="${esc(g.p)}" target="_blank" rel="noopener">افتح المقال على الموقع</a>` : ''}
       <button class="btn btn-gold" id="sheetShare">شارك</button>
     </div>
-    <p class="sheet-note">الملفات محفوظة على جوجل درايف وبتفتح بضغطة. لو الملف مش بيفتح، جرّب من المتصفح أو تواصل واتساب.</p>`;
+    ${files ? '<p class="sheet-note">الملفات محفوظة على جوجل درايف وبتفتح بضغطة. لو الملف مش بيفتح، جرّب من المتصفح أو تواصل واتساب.</p>' : ''}`;
   const sh = $('#sheetShare');
   if (sh) sh.addEventListener('click', () => shareItem(g));
   $('#sheet').hidden = false;
