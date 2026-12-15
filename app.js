@@ -589,11 +589,20 @@ function assistSearch(q) {
     const it = entry.group || entry.video;
     const hay = norm([it.t, it.g, it.k, it.term].join(' '));
     let s = 0;
-    if (grade && it.g && norm(it.g) === norm(grade)) s += 6;
+    const tn = norm(it.t);
+    if (grade) {
+      const gn = norm(grade);
+      if (tn.includes(gn)) s += 7;
+      else {
+        const other = GRADE_ORDER.find(g => norm(g) !== gn && tn.includes(norm(g)));
+        if (other) s -= 4;
+        else if (it.g && norm(it.g) === gn) s += 3;
+      }
+    }
     if (kind && !videoMode && it.k === kind) s += 4;
     for (const w of words) {
       if (hay.includes(w)) s += 2;
-      if (norm(it.t).startsWith(w)) s += 2;
+      if (tn.startsWith(w)) s += 2;
     }
     if (s > 0) out.push({ it, s, video: videoMode });
   }
