@@ -420,9 +420,8 @@ function initNav() {
 
 /* ---------- welcome message + voice ---------- */
 const WELCOME_KEY = 'mt_welcome_seen';
-const SPOKEN_KEY = 'mt_welcome_spoken';
+const PLAYED_KEY = 'mt_welcome_played';
 const WELCOME_TEXT = 'أهلاً بك مع الأستاذ السيد الأعرج. شرح، ومذكرات، ومراجعة، وكل حاجة.';
-/* لو اتحط ملف صوتي في الريبو اسمه welcome.mp3، ده اللي هيتشغل قبل صوت الجهاز */
 const WELCOME_AUDIO = 'welcome.mp3';
 
 function showWelcome() {
@@ -430,7 +429,6 @@ function showWelcome() {
   if (!w) return;
   w.hidden = false;
   document.body.style.overflow = 'hidden';
-  armWelcomeAudio();
 }
 function hideWelcome(mark) {
   const w = $('#welcome');
@@ -439,11 +437,11 @@ function hideWelcome(mark) {
   document.body.style.overflow = '';
   if (mark) { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) { } }
 }
-function spokenThisSession() {
-  try { return sessionStorage.getItem(SPOKEN_KEY) === '1'; } catch (e) { return false; }
+function playedThisSession() {
+  try { return sessionStorage.getItem(PLAYED_KEY) === '1'; } catch (e) { return false; }
 }
-function markSpoken() {
-  try { sessionStorage.setItem(SPOKEN_KEY, '1'); } catch (e) { }
+function markPlayed() {
+  try { sessionStorage.setItem(PLAYED_KEY, '1'); } catch (e) { }
 }
 function arabicVoice() {
   if (!('speechSynthesis' in window)) return null;
@@ -469,41 +467,59 @@ function welcomeAudioEl() {
   }
   return au;
 }
-function speakWelcome(force) {
-  if (!force && spokenThisSession()) return false;
+function speakWithDevice() {
+  if (!('speechSynthesis' in window)) return false;
+  try {
+    const u = new SpeechSynthesisUtterance(WELCOME_TEXT);
+    u.lang = 'ar-EG';
+    u.rate = 0.94;
+    u.pitch = 1;
+    const v = arabicVoice();
+    if (v) { u.voice = v; u.lang = v.lang || 'ar-EG'; }
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+    markPlayed();
+    return true;
+  } catch (e) { return false; }
+}
+/* تشغيل فوري عند فتح التطبيق؛ لو المتصفح رفض، بنجرب تاني عند أول تفاعل */
+function tryWelcomeAudio(force) {
+  if (!force && playedThisSession()) return false;
   if (WELCOME_AUDIO && !welcomeAudioFailed) {
     try {
       const au = welcomeAudioEl();
       if (!au.paused && !au.ended) return true;
-      au.currentTime = 0;
+      if (au.ended || au.currentTime > 0) au.currentTime = 0;
       const p = au.play();
-      if (p && p.catch) p.catch(err => {
-        if (err && err.name === 'NotAllowedError') return; /* محتاج لمسة حقيقية: نجرب تاني في اللمسة الجاية */
-        welcomeAudioFailed = true;
-        speakWithDevice();
-      });
-      markSpoken();
+      if (p && p.then) {
+        p.then(() => { markPlayed(); }).catch(err => {
+          if (err && err.name === 'NotAllowedError') { armFirstGesture(); return; }
+          welcomeAudioFailed = true;
+          speakWithDevice();
+        });
+      }
       return true;
     } catch (e) { welcomeAudioFailed = true; }
   }
   return speakWithDevice();
 }
+let firstGestureArmed = false;
+function armFirstGesture() {
+  if (firstGestureArmed) return;
+  firstGestureArmed = true;
+  const evs = ['touchstart', 'pointerdown', 'click', 'scroll', 'keydown'];
+  const fire = () => {
+    evs.forEach(ev => document.removeEventListener(ev, fire));
+    firstGestureArmed = false;
+    tryWelcomeAudio(false);
+  };
+  evs.forEach(ev => document.addEventListener(ev, fire, { passive: true, once: true }));
+}
 function toggleWelcomeAudio() {
   const au = WELCOME_AUDIO ? welcomeAudioEl() : null;
   if (au && !au.paused) { try { au.pause(); au.currentTime = 0; } catch (e) { } return; }
   if ('speechSynthesis' in window && window.speechSynthesis.speaking) { window.speechSynthesis.cancel(); return; }
-  speakWelcome(true);
-}
-let welcomeAudioArmed = false;
-function armWelcomeAudio() {
-  if (welcomeAudioArmed || spokenThisSession()) return;
-  welcomeAudioArmed = true;
-  const fire = () => {
-    ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach(ev => document.removeEventListener(ev, fire));
-    speakWelcome(false);
-  };
-  ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach(ev =>
-    document.addEventListener(ev, fire, { passive: true }));
+  tryWelcomeAudio(true);
 }
 function initWelcome() {
   $('#welcomeStart').addEventListener('click', () => hideWelcome(true));
@@ -517,16 +533,22 @@ function initWelcome() {
   });
   const listen = $('#welcomeListen');
   if (listen) listen.addEventListener('click', e => { e.preventDefault(); toggleWelcomeAudio(); });
-  const again = $('#welcomeAgain');
-  if (again) again.addEventListener('click', () => showWelcome());
   const barListen = $('#welcomeBarListen');
   if (barListen) barListen.addEventListener('click', () => toggleWelcomeAudio());
+  const again = $('#welcomeAgain');
+  if (again) again.addEventListener('click', () => showWelcome());
   const listenAgain = $('#listenAgain');
   if (listenAgain) listenAgain.addEventListener('click', () => toggleWelcomeAudio());
   if ('speechSynthesis' in window) {
     try { window.speechSynthesis.getVoices(); } catch (e) { }
     window.speechSynthesis.onvoiceschanged = () => { try { window.speechSynthesis.getVoices(); } catch (e) { } };
   }
+  /* محاولة تشغيل فورية + محاولات تانية لما الصفحة ترجع تبان */
+  tryWelcomeAudio(false);
+  window.addEventListener('pageshow', () => tryWelcomeAudio(false));
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') tryWelcomeAudio(false);
+  });
   let seen = false;
   try { seen = localStorage.getItem(WELCOME_KEY) === '1'; } catch (e) { }
   if (!seen) setTimeout(showWelcome, 700);
