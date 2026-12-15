@@ -8,7 +8,7 @@ const VERSION = '1.0';
 const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const GRADE_ORDER = ['أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي',
   'أولى إعدادي','تانية إعدادي','تالتة إعدادي','أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
-const KIND_ORDER = ['مذكرات وملازم','نماذج امتحانات','تقييمات وزارية','حل الكتب'];
+const KIND_ORDER = ['كتب الوزارة','مذكرات وملازم','نماذج امتحانات','تقييمات وزارية','حل الكتب'];
 
 let DATA = { items: [], articles: [], videos: [], built: '' };
 let GROUPS = [];
@@ -64,6 +64,7 @@ function toGroups(items) {
     if (!g.k && it.k) g.k = it.k;
     if (!g.term && it.term) g.term = it.term;
     if (it.fid) { g.files.push({ fid: it.fid, lab: it.lab || 'ملف PDF', pages: it.pages || 0 }); g.post = false; }
+    if (it.url) { g.files.push({ url: it.url, lab: it.lab || 'ملف PDF', pages: it.pages || 0 }); g.post = false; }
   }
   const arr = Array.from(map.values());
   arr.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
@@ -323,10 +324,10 @@ let lastFocus = null;
 function openSheet(g) {
   lastFocus = document.activeElement;
   const files = g.files.map(f => `
-    <a class="file-btn" href="https://drive.google.com/file/d/${esc(f.fid)}/view" target="_blank" rel="noopener">
+    <a class="file-btn" href="${f.url ? esc(f.url) : 'https://drive.google.com/file/d/' + esc(f.fid) + '/view'}" target="_blank" rel="noopener">
       <span class="fi">${ICO.open}</span>
       <span><strong>${esc(f.lab || 'ملف PDF')}</strong>
-      <small>فتح في جوجل درايف${f.pages ? ' · ' + AR_NUM(f.pages) + ' صفحات' : ''}</small></span>
+      <small>${f.url ? 'تحميل من موقع الوزارة' : 'فتح في جوجل درايف'}${f.pages ? ' · ' + AR_NUM(f.pages) + ' صفحات' : ''}</small></span>
     </a>`).join('');
   const tags = [
     g.g ? `<span class="tag grade">${esc(g.g)}</span>` : '',
@@ -563,7 +564,8 @@ const ASSIST_KIND = [
   { re: /(نموذج|نماذج|امتحان|امتحانات|استرشادي|استرشاديه)/, kind: 'نماذج امتحانات' },
   { re: /(تقييم|تقييمات)/, kind: 'تقييمات وزارية' },
   { re: /(حل|حلول|اجاب|اجابه|اجابات)/, kind: 'حل الكتب' },
-  { re: /(فيديو|فيديوهات|شرح|يوتيوب)/, kind: '__video' }
+  { re: /(فيديو|فيديوهات|شرح|يوتيوب)/, kind: '__video' },
+  { re: /(كتاب|كتب|الوزاره|الوزارة)/, kind: 'كتب الوزارة' }
 ];
 
 function assistIntent(q) {
