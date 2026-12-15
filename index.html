@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="light">
+<html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -9,11 +9,6 @@
 <meta name="author" content="السيد الأعرج">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://sayedalaeraj.github.io/mozkrat/">
-<meta name="theme-color" content="#0B3D2E">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="مذكرة التفوق">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="مذكرة التفوق">
 <meta property="og:locale" content="ar_EG">
@@ -21,7 +16,6 @@
 <meta property="og:description" content="ملازم ومذكرات الرياضيات، نماذج امتحانات الوزارة وحلولها، تقييمات أسبوعية، وفيديوهات شرح — مع الأستاذ السيد الأعرج.">
 <meta property="og:url" content="https://sayedalaeraj.github.io/mozkrat/">
 <meta property="og:image" content="https://sayedalaeraj.github.io/mozkrat/og-image.jpg">
-<meta property="og:image:secure_url" content="https://sayedalaeraj.github.io/mozkrat/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -30,10 +24,16 @@
 <meta name="twitter:title" content="مذكرة التفوق | رياضيات السيد الأعرج">
 <meta name="twitter:description" content="ملازم ومذكرات الرياضيات، نماذج امتحانات الوزارة وحلولها، تقييمات أسبوعية، وفيديوهات شرح — مع الأستاذ السيد الأعرج.">
 <meta name="twitter:image" content="https://sayedalaeraj.github.io/mozkrat/og-image.jpg">
+<meta name="theme-color" content="#0B3D2E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="مذكرة التفوق">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="icon" href="icon-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="styles.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -54,20 +54,10 @@
       "name": "مذكرة التفوق",
       "alternateName": "مذكرة التفوق — رياضيات السيد الأعرج",
       "url": "https://sayedalaeraj.github.io/mozkrat/",
-      "logo": {
-        "@type": "ImageObject",
-        "url": "https://sayedalaeraj.github.io/mozkrat/icon-512.png",
-        "width": 512,
-        "height": 512
-      },
+      "logo": { "@type": "ImageObject", "url": "https://sayedalaeraj.github.io/mozkrat/icon-512.png", "width": 512, "height": 512 },
       "image": "https://sayedalaeraj.github.io/mozkrat/og-image.jpg",
       "description": "منصة تعليمية مجانية لمادة الرياضيات: ملازم ومذكرات، نماذج امتحانات الوزارة وحلولها، تقييمات أسبوعية، حل الكتب، وفيديوهات شرح.",
-      "founder": {
-        "@type": "Person",
-        "name": "السيد الأعرج",
-        "jobTitle": "مدرس رياضيات",
-        "url": "https://akhbaronasayed.blogspot.com/"
-      },
+      "founder": { "@type": "Person", "name": "السيد الأعرج", "jobTitle": "مدرس رياضيات", "url": "https://akhbaronasayed.blogspot.com/" },
       "areaServed": { "@type": "Country", "name": "مصر" },
       "knowsLanguage": "ar",
       "sameAs": [
@@ -75,13 +65,7 @@
         "https://www.tiktok.com/@sayed11yasser",
         "https://akhbaronasayed.blogspot.com/"
       ],
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "telephone": "+201140166196",
-        "contactType": "customer support",
-        "areaServed": "EG",
-        "availableLanguage": "ar"
-      }
+      "contactPoint": { "@type": "ContactPoint", "telephone": "+201140166196", "contactType": "customer support", "areaServed": "EG", "availableLanguage": "ar" }
     },
     {
       "@type": "WebPage",
@@ -96,7 +80,6 @@
   ]
 }
 </script>
-<link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <noscript>
@@ -115,57 +98,51 @@
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
-      <img src="icon-192.png" alt="" class="brand-logo" width="36" height="36">
+      <img src="icon-192.png" alt="" class="brand-logo" width="38" height="38">
       <div class="brand-txt">
         <span class="brand-name">مذكرة التفوق</span>
         <span class="brand-sub">رياضيات · السيد الأعرج</span>
       </div>
     </div>
-    <div class="top-actions">
-      <button class="icon-btn" id="themeBtn" aria-label="الوضع الليلي">
-        <svg class="ico-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
-        <svg class="ico-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.2 5.2l1.4 1.4M17.4 17.4l1.4 1.4M18.8 5.2l-1.4 1.4M6.6 17.4l-1.4 1.4"/></svg>
-      </button>
-      <button class="icon-btn" id="installTop" hidden aria-label="تثبيت التطبيق">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
-      </button>
-    </div>
+    <button class="icon-btn" id="installTop" hidden aria-label="تثبيت التطبيق">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M5 17v2a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-2"/></svg>
+    </button>
   </div>
 </header>
-
-<nav class="catbar" id="catbar" aria-label="الأقسام"></nav>
 
 <main id="app">
 
   <!-- ================= الرئيسية ================= -->
   <section class="view active" id="view-home">
     <div class="hero">
-      <img class="hero-img" src="sayed-hero.jpg" alt="الأستاذ السيد الأعرج">
-      <div class="hero-shade" aria-hidden="true"></div>
-      <div class="hero-body">
-        <span class="hero-eyebrow">مذكرة التفوق</span>
-        <h1>رياضيات بسيطة<br>من أولى ابتدائي لتالتة ثانوي</h1>
-        <p>ملازم ومذكرات، نماذج الوزارة وحلولها، وشرح بالفيديو — مع الأستاذ السيد الأعرج.</p>
-        <div class="hero-actions">
-          <button class="btn btn-gold" data-goto="lib">تصفح المكتبة</button>
-          <a class="btn btn-glass" href="#contact" id="heroWa">واتساب</a>
-        </div>
+      <div class="hero-glow" aria-hidden="true"></div>
+      <div class="hero-avatar" id="heroAvatar">
+        <img id="heroPhoto" src="sayed.jpg" alt="الأستاذ السيد الأعرج">
+        <span class="hero-initial" id="heroInitial">س</span>
+      </div>
+      <div class="hero-txt">
+        <h1>الأستاذ السيد الأعرج</h1>
+        <p>ملازم ومذكرات الرياضيات، ونماذج الامتحانات وحلولها، وشرح بالفيديو — من أولى ابتدائي لتالتة ثانوي.</p>
+      </div>
+      <div class="hero-actions">
+        <button class="btn btn-gold" data-goto="lib" data-kind="مذكرات وملازم">المذكرات والملازم</button>
+        <button class="btn btn-ghost" data-goto="lib" data-kind="نماذج امتحانات">النماذج والحلول</button>
       </div>
     </div>
 
-    <div class="toolbar">
-      <div class="search-wrap">
-        <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="homeSearch" type="search" inputmode="search" placeholder="ابحث عن درس أو نموذج أو صف…" aria-label="بحث">
-      </div>
-      <div class="toolbar-meta"><span id="homeCount"></span></div>
+    <div class="search-wrap">
+      <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="homeSearch" type="search" inputmode="search" placeholder="ابحث عن درس أو نموذج أو صف…" aria-label="بحث">
     </div>
 
-    <div class="section-head"><h2>أحدث الإضافات</h2><button class="link-btn" data-goto="lib">الكل</button></div>
-    <div class="grid" id="homeGrid"></div>
+    <div class="section-head"><h2>الصفوف</h2></div>
+    <div class="chips" id="homeGrades"></div>
 
-    <div class="section-head"><h2>فيديوهات الشرح</h2><button class="link-btn" data-goto="vid">الكل</button></div>
-    <div class="grid" id="homeVideos"></div>
+    <div class="section-head"><h2>أحدث الفيديوهات</h2><button class="link-btn" data-goto="vid">الكل</button></div>
+    <div class="hscroll" id="homeVideos"></div>
+
+    <div class="section-head"><h2>أحدث الإضافات</h2><button class="link-btn" data-goto="lib">المكتبة</button></div>
+    <div class="list" id="homeFeed"></div>
 
     <div class="install-card" id="installCard" hidden>
       <div>
@@ -174,20 +151,6 @@
       </div>
       <button class="btn btn-dark" id="installBtn">تثبيت</button>
     </div>
-    <section class="about-app" aria-labelledby="aboutAppH">
-      <h2 id="aboutAppH">عن مذكرة التفوق</h2>
-      <p>مذكرة التفوق تطبيق مجاني بيجمع منهج الرياضيات كله في مكان واحد مع الأستاذ السيد الأعرج: ملازم ومذكرات PDF، نماذج امتحانات الوزارة وحلولها، التقييمات الأسبوعية، حل الكتب المدرسية، وفيديوهات شرح لكل درس.</p>
-      <p>المحتوى مرتب حسب الصف، من أولى ابتدائي لتالتة ثانوي، وتقدر تبحث باسم الدرس أو تنزّل الملف من جوجل درايف.</p>
-      <ul>
-        <li>ملازم ومذكرات رياضيات لكل الصفوف</li>
-        <li>نماذج امتحانات الوزارة مع الحلول</li>
-        <li>تقييمات وزارية أسبوعية</li>
-        <li>حل الكتب المدرسية</li>
-        <li>فيديوهات شرح على يوتيوب</li>
-      </ul>
-      <p>لطلب المذكرات أو الاستفسار: <a href="https://wa.me/201140166196">واتساب 01140166196</a> — وكل المقالات على <a href="https://akhbaronasayed.blogspot.com/">موقع أخبارنا</a>.</p>
-    </section>
-
     <div class="footnote">مذكرة التفوق — تطبيق مجاني لطلاب الرياضيات.</div>
   </section>
 
@@ -197,14 +160,13 @@
       <h1>المكتبة</h1>
       <span class="count" id="libCount"></span>
     </div>
-    <div class="toolbar">
-      <div class="search-wrap">
-        <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="libSearch" type="search" inputmode="search" placeholder="ابحث بالاسم أو الدرس…" aria-label="بحث في المكتبة">
-      </div>
-      <div class="chips" id="gradeChips"></div>
+    <div class="search-wrap sticky-search">
+      <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="libSearch" type="search" inputmode="search" placeholder="ابحث بالاسم أو الدرس…" aria-label="بحث في المكتبة">
     </div>
-    <div class="grid" id="libGrid"></div>
+    <div class="chips" id="kindChips"></div>
+    <div class="chips" id="gradeChips"></div>
+    <div class="list" id="libList"></div>
     <div class="empty" id="libEmpty" hidden>
       <p>مفيش نتائج مطابقة.</p>
       <button class="link-btn" id="clearFilters">امسح الفلاتر</button>
@@ -215,14 +177,17 @@
   <section class="view" id="view-vid">
     <div class="lib-head"><h1>فيديوهات الشرح</h1><span class="count" id="vidCount"></span></div>
     <p class="lead">شرح وحلول على قناة الأستاذ السيد الأعرج على يوتيوب.</p>
-    <div class="grid" id="vidGrid"></div>
+    <div class="list vlist" id="vidList"></div>
     <a class="wide-btn" id="ytAll" href="https://www.youtube.com/@mathematicsexplanation" target="_blank" rel="noopener">افتح القناة على يوتيوب</a>
   </section>
 
   <!-- ================= تواصل ================= -->
   <section class="view" id="view-me">
     <div class="about-card">
-      <img class="about-photo" src="sayed.jpg" alt="الأستاذ السيد الأعرج">
+      <div class="hero-avatar small" id="heroAvatar2">
+        <img id="heroPhoto2" src="sayed.jpg" alt="الأستاذ السيد الأعرج">
+        <span class="hero-initial">س</span>
+      </div>
       <h1>الأستاذ السيد الأعرج</h1>
       <p>مدرّس رياضيات. مذكرة التفوق بتجمع الملازم والمذكرات ونماذج الوزارة وحلولها وشرح الفيديو في مكان واحد.</p>
     </div>
@@ -235,11 +200,19 @@
       <span class="chev">‹</span>
     </a>
 
+    <a class="row-btn" href="https://akhbaronasayed.blogspot.com/" target="_blank" rel="noopener">
+      <span class="row-ico">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+      </span>
+      <span class="row-txt"><strong>موقع أخبارنا</strong><small>كل المقالات والملازم على الموقع</small></span>
+      <span class="chev">‹</span>
+    </a>
+
     <a class="row-btn" href="https://www.youtube.com/@mathematicsexplanation" target="_blank" rel="noopener">
       <span class="row-ico">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.5 5 2.5-5 2.5Z"/></svg>
       </span>
-      <span class="row-txt"><strong>قناة يوتيوب</strong><small dir="ltr" style="text-align:start">@mathematicsexplanation</small></span>
+      <span class="row-txt"><strong>قناة يوتيوب</strong><small>@mathematicsexplanation</small></span>
       <span class="chev">‹</span>
     </a>
 
@@ -247,31 +220,7 @@
       <span class="row-ico">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3.5c.4 2.2 1.8 3.6 4 3.9v2.7c-1.5 0-2.9-.5-4-1.3v5.9a5.4 5.4 0 1 1-5.4-5.4c.3 0 .6 0 .9.1v2.8a2.6 2.6 0 1 0 1.8 2.5V3.5Z"/></svg>
       </span>
-      <span class="row-txt"><strong>تيك توك</strong><small dir="ltr" style="text-align:start">@sayed11yasser</small></span>
-      <span class="chev">‹</span>
-    </a>
-
-    <div class="row-btn soon" aria-disabled="true">
-      <span class="row-ico">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 8.5h-3.2a2.3 2.3 0 0 0 0 4.6h1.4a2.3 2.3 0 0 1 0 4.6H10"/><path d="M12.6 5.5v3M12.6 18v2.5"/><circle cx="12" cy="12" r="9.2"/></svg>
-      </span>
-      <span class="row-txt"><strong>فيسبوك — الصفحة الشخصية</strong><small>اللينك هيتضاف قريب</small></span>
-      <span class="tag-soon">قريبًا</span>
-    </div>
-
-    <div class="row-btn soon" aria-disabled="true">
-      <span class="row-ico">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.7-3.9 1.1 0 2.2.2 2.2.2v2.4h-1.2c-1.2 0-1.6.8-1.6 1.6V12h2.7l-.4 2.9h-2.3v7A10 10 0 0 0 22 12Z"/></svg>
-      </span>
-      <span class="row-txt"><strong>فيسبوك — مذكرة التفوق</strong><small>اللينك هيتضاف قريب</small></span>
-      <span class="tag-soon">قريبًا</span>
-    </div>
-
-    <a class="row-btn" href="https://akhbaronasayed.blogspot.com/" target="_blank" rel="noopener">
-      <span class="row-ico logo">
-        <img class="row-logo" src="akhbarona.png" alt="أخبارنا" width="40" height="40" loading="lazy">
-      </span>
-      <span class="row-txt"><strong>موقع أخبارنا</strong><small>كل المقالات والملازم على الموقع</small></span>
+      <span class="row-txt"><strong>تيك توك</strong><small>@sayed11yasser</small></span>
       <span class="chev">‹</span>
     </a>
 
@@ -285,7 +234,7 @@
 
     <div class="about-note">
       <p>كل الملفات PDF على جوجل درايف، والفيديوهات على يوتيوب. التطبيق بيشتغل من غير إنترنت للقوائم المحفوظة.</p>
-      <p class="ver">الإصدار <span id="verNum">2.2</span> · <span id="builtOn"></span></p>
+      <p class="ver">الإصدار <span id="verNum">1.0</span> · <span id="builtOn"></span></p>
     </div>
   </section>
 
@@ -317,7 +266,7 @@
   <div id="sheetBody"></div>
 </div>
 
-<div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — الملفات والفيديوهات محتاجة نت</div>
+<div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
 <script src="app.js"></script>
 </body>
