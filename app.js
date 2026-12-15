@@ -115,8 +115,12 @@ function refreshFromBlog() {
           const parsed = parseEntries(entries);
           const floor = Math.max(15, Math.floor((DATA.items.length || 0) * 0.6));
           if (parsed.items.length >= floor) {
-            DATA.items = parsed.items;
-            DATA.articles = parsed.articles;
+            const keyOf = i => (i.p || i.t) + '|' + (i.fid || '');
+            const seen = new Set(parsed.items.map(keyOf));
+            DATA.items = parsed.items.concat(DATA.items.filter(i => !seen.has(keyOf(i))));
+            const seenA = new Set(parsed.articles.map(a => a.u || a.t));
+            DATA.articles = parsed.articles.concat(DATA.articles.filter(a => !seenA.has(a.u || a.t)))
+              .sort((a, b) => (b.d || '').localeCompare(a.d || '')).slice(0, 60);
             DATA.built = new Date().toISOString().slice(0, 10);
             GROUPS = toGroups(DATA.items);
             try { localStorage.setItem('mt_data', JSON.stringify(DATA)); } catch (e) { }
