@@ -583,7 +583,16 @@ function assistIntent(q) {
 function assistSearch(q) {
   const { kind, grade, words } = assistIntent(q);
   const videoMode = kind === '__video';
-  const pool = videoMode ? DATA.videos.map(v => ({ video: v })) : GROUPS.map(g => ({ group: g }));
+  if (videoMode) {
+    return DATA.videos.map(v => {
+      let s = 1;
+      const tn = norm(v.t);
+      if (grade && tn.includes(norm(grade))) s += 6;
+      for (const w of words) if (tn.includes(w)) s += 2;
+      return { it: v, s, video: true };
+    }).sort((x, y) => y.s - x.s || (y.it.d || '').localeCompare(x.it.d || '')).slice(0, 5);
+  }
+  const pool = GROUPS.map(g => ({ group: g }));
   const out = [];
   for (const entry of pool) {
     const it = entry.group || entry.video;
