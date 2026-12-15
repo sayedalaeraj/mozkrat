@@ -1,0 +1,477 @@
+/* مذكرة التفوق — app logic */
+'use strict';
+
+const SITE = 'https://akhbaronasayed.blogspot.com/';
+const CHANNEL = 'https://www.youtube.com/@mathematicsexplanation';
+const WA = 'https://wa.me/201140166196?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85+%D8%B9%D9%84%D9%8A%D9%83%D9%85+%D8%A3%D8%B3%D8%AA%D8%A7%D8%B0+%D8%A7%D9%84%D8%B3%D9%8A%D8%AF%D8%8C+%D8%AC%D8%A7%D9%8A+%D9%85%D9%86+%D8%AA%D8%B7%D8%A8%D9%8A%D9%82+%C2%AB%D9%85%D8%B0%D9%83%D8%B1%D8%A9+%D8%A7%D9%84%D8%AA%D9%81%D9%88%D9%82%C2%BB+%D9%88%D8%B9%D8%A7%D9%8A%D8%B2+%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1+%D8%B9%D9%86+%D8%A7%D9%84%D9%85%D8%B0%D9%83%D8%B1%D8%A7%D8%AA+%D9%88%D8%A7%D9%84%D9%86%D9%85%D8%A7%D8%B0%D8%AC.';
+const VERSION = '1.0';
+const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+const GRADE_ORDER = ['أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي',
+  'أولى إعدادي','تانية إعدادي','تالتة إعدادي','أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
+const KIND_ORDER = ['مذكرات وملازم','نماذج امتحانات','تقييمات وزارية','حل الكتب'];
+
+let DATA = { items: [], articles: [], videos: [], built: '' };
+let GROUPS = [];
+let state = { tab: 'home', q: '', grade: '', kind: '' };
+let deferredPrompt = null;
+
+const $ = (s, r) => (r || document).querySelector(s);
+const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+/* ---------- text helpers ---------- */
+function norm(s) {
+  return (s || '')
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/ة/g, 'ه')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+function fmtDate(d) {
+  if (!d) return '';
+  const p = d.split('-');
+  const m = parseInt(p[1], 10);
+  if (!m) return d;
+  return parseInt(p[2], 10) + ' ' + MONTHS[m - 1];
+}
+function esc(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+const AR_NUM = n => String(n).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+/* ---------- icons ---------- */
+const ICO = {
+  pdf: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+  post: '<svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg>',
+  open: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>',
+  dl: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6Z"/></svg>',
+};
+
+/* ---------- data ---------- */
+function toGroups(items) {
+  const map = new Map();
+  for (const it of items) {
+    const key = it.p || it.t;
+    let g = map.get(key);
+    if (!g) {
+      g = { key, t: it.t, p: it.p || '', g: it.g || '', term: it.term || '', k: it.k || '', d: it.d || '', img: it.img || '', files: [], post: true };
+      map.set(key, g);
+    }
+    if (!g.g && it.g) g.g = it.g;
+    if (!g.k && it.k) g.k = it.k;
+    if (!g.term && it.term) g.term = it.term;
+    if (it.fid) { g.files.push({ fid: it.fid, lab: it.lab || 'ملف PDF', pages: it.pages || 0 }); g.post = false; }
+  }
+  const arr = Array.from(map.values());
+  arr.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+  return arr;
+}
+
+async function loadData() {
+  try {
+    const cached = localStorage.getItem('mt_data');
+    if (cached) applyData(JSON.parse(cached));
+  } catch (e) { }
+  try {
+    const r = await fetch('data.json', { cache: 'no-cache' });
+    if (r.ok) {
+      const d = await r.json();
+      applyData(d);
+      try { localStorage.setItem('mt_data', JSON.stringify(d)); } catch (e) { }
+    }
+  } catch (e) { /* offline: keep cache */ }
+  renderAll();
+}
+
+function applyData(d) {
+  DATA = {
+    items: Array.isArray(d.items) ? d.items : [],
+    articles: Array.isArray(d.articles) ? d.articles : [],
+    videos: Array.isArray(d.videos) ? d.videos : [],
+    built: d.built || '',
+  };
+  GROUPS = toGroups(DATA.items);
+}
+
+/* live refresh from the blog feed (JSONP — works without CORS) */
+function refreshFromBlog() {
+  return new Promise(resolve => {
+    const cb = 'mtFeed' + Date.now();
+    const s = document.createElement('script');
+    let done = false;
+    const finish = ok => {
+      if (done) return; done = true;
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      s.remove();
+      resolve(ok);
+    };
+    window[cb] = feed => {
+      try {
+        const entries = (feed && feed.feed && feed.feed.entry) || [];
+        if (entries.length > 15) {
+          const parsed = parseEntries(entries);
+          const floor = Math.max(15, Math.floor((DATA.items.length || 0) * 0.6));
+          if (parsed.items.length >= floor) {
+            DATA.items = parsed.items;
+            DATA.articles = parsed.articles;
+            DATA.built = new Date().toISOString().slice(0, 10);
+            GROUPS = toGroups(DATA.items);
+            try { localStorage.setItem('mt_data', JSON.stringify(DATA)); } catch (e) { }
+            renderAll();
+          }
+        }
+      } catch (e) { }
+      finish(true);
+    };
+    s.src = SITE + 'feeds/posts/default?alt=json-in-script&max-results=150&callback=' + cb;
+    s.onerror = () => finish(false);
+    setTimeout(() => finish(false), 9000);
+    document.head.appendChild(s);
+  });
+}
+
+/* parse Blogger feed entries into items + articles (same rules as the build) */
+function parseEntries(entries) {
+  const items = [], articles = [];
+  const G = [
+    ['أولى ابتدائي', ['اول[يى]\\s*ابتدائي', 'الاول الابتدائي']],
+    ['تانية ابتدائي', ['تاني[هة]\\s*ابتدائي', 'الثاني الابتدائي']],
+    ['تالتة ابتدائي', ['تالت[هة]\\s*ابتدائي', 'ثالث[هة]\\s*ابتدائي']],
+    ['رابعة ابتدائي', ['رابع[هة]\\s*ابتدائي']],
+    ['خامسة ابتدائي', ['خامس[هة]\\s*ابتدائي']],
+    ['سادسة ابتدائي', ['سادس[هة]\\s*ابتدائي', 'السادس الابتدائي']],
+    ['أولى إعدادي', ['اول[يى]\\s*اعدادي', 'الاول الاعدادي']],
+    ['تانية إعدادي', ['تاني[هة]\\s*اعدادي', 'الثاني الاعدادي']],
+    ['تالتة إعدادي', ['تالت[هة]\\s*اعدادي', 'ثالث[هة]\\s*اعدادي', 'الثالث الاعدادي']],
+    ['أولى ثانوي', ['اول[يى]\\s*ثانوي']],
+    ['تانية ثانوي', ['تاني[هة]\\s*ثانوي']],
+    ['تالتة ثانوي', ['تالت[هة]\\s*ثانوي', 'ثالث[هة]\\s*ثانوي']],
+  ];
+  const clean = h => (h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  const kindOf = t => {
+    const n = norm(t);
+    if (n.indexOf('تقييم') > -1) return 'تقييمات وزارية';
+    if (n.indexOf('نموذج') > -1 || n.indexOf('امتحان') > -1) return 'نماذج امتحانات';
+    if (n.indexOf('حل كتاب') > -1) return 'حل الكتب';
+    if (n.indexOf('مذكره') > -1 || n.indexOf('ملزمه') > -1 || n.indexOf('مراجعه') > -1 || n.indexOf('تدريبات') > -1) return 'مذكرات وملازم';
+    return '';
+  };
+  for (const x of entries) {
+    const title = clean(x.title && x.title.$t);
+    const html = (x.content && x.content.$t) || (x.summary && x.summary.$t) || '';
+    let url = '';
+    (x.link || []).forEach(l => { if (l.rel === 'alternate') url = l.href; });
+    const date = (x.published && x.published.$t || '').slice(0, 10);
+    const cats = (x.category || []).map(c => c.term).join(' ');
+    const body = clean(html);
+    let grade = '', kind = kindOf(title), term = '';
+    const blob = norm(title + ' ' + cats + ' ' + body.slice(0, 400));
+    for (const [g, pats] of G) { if (pats.some(p => new RegExp(p).test(blob))) { grade = g; break; } }
+    if (/الترم الثاني|الفصل الدراسي الثاني|ترم تاني/.test(blob)) term = 'الترم الثاني';
+    else if (/الترم الاول|الفصل الدراسي الاول|ترم اول/.test(blob)) term = 'الترم الأول';
+    let thumb = (x.media$thumbnail && x.media$thumbnail.url) || '';
+    thumb = thumb.replace(/\/s\d+(-c)?\//, '/w480-h320-p-k-no-nu/');
+    const seen = new Set();
+    const files = [];
+    const re = /<a[^>]+href="([^"]*drive\.google\.com[^"]*)"[^>]*>([\s\S]*?)<\/a>/g;
+    let m;
+    while ((m = re.exec(html))) {
+      const fm = /(?:file\/d\/|id=)([A-Za-z0-9_-]{20,})/.exec(m[1]);
+      if (!fm || seen.has(fm[1])) continue;
+      seen.add(fm[1]);
+      let lab = clean(m[2]).replace(/[٠-٩0-9]+\s*صفح[^\s)]*\s*\)?/g, '').replace(/\(/g, ' ').replace(/[—\-|]/g, ' ').replace(/\s+/g, ' ').trim();
+      files.push({ fid: fm[1], lab: lab || 'ملف PDF', pages: 0 });
+    }
+    if (kind || grade) articles.push({ t: title, u: url, d: date, img: thumb, k: kind, g: grade, term });
+    if (files.length) files.forEach(f => items.push({ t: title, p: url, g: grade, term, k: kind || 'ملازم', fid: f.fid, lab: f.lab, pages: 0, d: date, img: thumb }));
+    else if (kind || grade) items.push({ t: title, p: url, g: grade, term, k: kind || 'مقالات تعليمية', fid: '', lab: '', pages: 0, d: date, img: thumb, type: 'post' });
+  }
+  return { items, articles };
+}
+
+/* ---------- rendering ---------- */
+function renderAll() {
+  renderGradesHome();
+  renderVideos();
+  renderFeed();
+  renderFilters();
+  renderLib();
+  $('#verNum').textContent = VERSION;
+  const b = DATA.built ? fmtDate(DATA.built) + ' ' + (DATA.built.slice(0, 4)) : '';
+  $('#builtOn').textContent = b ? 'آخر تحديث ' + b : '';
+}
+
+function renderGradesHome() {
+  const counts = {};
+  GROUPS.forEach(g => { if (g.g) counts[g.g] = (counts[g.g] || 0) + 1; });
+  const el = $('#homeGrades');
+  el.innerHTML = GRADE_ORDER.filter(g => counts[g]).map(g =>
+    `<button class="chip grade" data-grade="${esc(g)}">${esc(g)} <span style="opacity:.6">${AR_NUM(counts[g])}</span></button>`
+  ).join('');
+  $$('.chip', el).forEach(b => b.addEventListener('click', () => {
+    state.grade = b.dataset.grade; state.kind = ''; state.q = '';
+    $('#libSearch').value = '';
+    go('lib');
+  }));
+}
+
+function renderVideos() {
+  const v = DATA.videos || [];
+  $('#vidCount').textContent = v.length ? AR_NUM(v.length) + ' فيديو' : '';
+  $('#homeVideos').innerHTML = v.slice(0, 6).map(x => `
+    <a class="vcard" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
+      <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
+        <span class="play">${ICO.play}</span></div>
+      <h3>${esc(x.t)}</h3>
+      <p class="vdate">${esc(fmtDate(x.d))}</p>
+    </a>`).join('');
+  $('#vidList').innerHTML = v.map(x => `
+    <a class="card" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
+      <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
+        <span class="play">${ICO.play}</span></div>
+      <div class="card-body">
+        <p class="card-title">${esc(x.t)}</p>
+        <div class="card-meta"><span class="tag">${esc(fmtDate(x.d))}</span></div>
+      </div>
+    </a>`).join('');
+}
+
+function renderFeed() {
+  const list = (DATA.articles || []).slice(0, 8);
+  $('#homeFeed').innerHTML = list.length ? list.map(a => cardHTML({
+    t: a.t, g: a.g, k: a.k, d: a.d, post: true, files: [], p: a.u, key: a.u
+  }, true)).join('') : '<div class="empty">لسه مفيش محتوى محمّل. اتصل بالإنترنت مرة واحدة.</div>';
+  bindCards($('#homeFeed'));
+}
+
+function renderFilters() {
+  const kinds = {};
+  GROUPS.forEach(g => { if (g.k) kinds[g.k] = (kinds[g.k] || 0) + 1; });
+  const order = KIND_ORDER.filter(k => kinds[k]).concat(Object.keys(kinds).filter(k => KIND_ORDER.indexOf(k) < 0));
+  $('#kindChips').innerHTML =
+    `<button class="chip${state.kind ? '' : ' on'}" data-kind="">الكل</button>` +
+    order.map(k => `<button class="chip${state.kind === k ? ' on' : ''}" data-kind="${esc(k)}">${esc(k)}</button>`).join('');
+  $$('.chip', $('#kindChips')).forEach(b => b.addEventListener('click', () => {
+    state.kind = b.dataset.kind; renderFilters(); renderLib();
+  }));
+
+  const grades = {};
+  GROUPS.forEach(g => { if (g.g) grades[g.g] = (grades[g.g] || 0) + 1; });
+  const gOrder = GRADE_ORDER.filter(g => grades[g]).concat(Object.keys(grades).filter(g => GRADE_ORDER.indexOf(g) < 0));
+  $('#gradeChips').innerHTML =
+    `<button class="chip grade${state.grade ? '' : ' on'}" data-grade="">كل الصفوف</button>` +
+    gOrder.map(g => `<button class="chip grade${state.grade === g ? ' on' : ''}" data-grade="${esc(g)}">${esc(g)}</button>`).join('');
+  $$('.chip', $('#gradeChips')).forEach(b => b.addEventListener('click', () => {
+    state.grade = b.dataset.grade; renderFilters(); renderLib();
+  }));
+}
+
+function filtered() {
+  const q = norm(state.q);
+  return GROUPS.filter(g => {
+    if (state.grade && g.g !== state.grade) return false;
+    if (state.kind && g.k !== state.kind) return false;
+    if (!q) return true;
+    const hay = norm(g.t + ' ' + g.g + ' ' + g.k + ' ' + g.term + ' ' + g.files.map(f => f.lab).join(' '));
+    return q.split(' ').every(w => hay.indexOf(w) > -1);
+  });
+}
+
+function cardHTML(g, feed) {
+  const isPdf = !g.post && g.files.length;
+  const n = g.files.length;
+  const meta = [];
+  if (g.g) meta.push(`<span class="tag grade">${esc(g.g)}</span>`);
+  if (g.k) meta.push(`<span class="tag kind">${esc(g.k)}</span>`);
+  if (isPdf) meta.push(`<span class="tag">${n > 1 ? AR_NUM(n) + ' ملفات PDF' : 'PDF'}</span>`);
+  else meta.push(`<span class="tag">مقال على الموقع</span>`);
+  return `<button class="card" data-key="${esc(g.key)}">
+    <span class="card-ico ${isPdf ? '' : 'post'}">${isPdf ? ICO.pdf : ICO.post}</span>
+    <span class="card-body">
+      <span class="card-title">${esc(g.t)}</span>
+      <span class="card-meta">${meta.join('')}</span>
+      ${feed && g.d ? `<span class="card-ex">${esc(fmtDate(g.d))}</span>` : ''}
+    </span>
+  </button>`;
+}
+
+function bindCards(root) {
+  $$('.card', root).forEach(el => el.addEventListener('click', () => {
+    const g = GROUPS.find(x => x.key === el.dataset.key);
+    if (g) openSheet(g);
+  }));
+}
+
+function renderLib() {
+  const res = filtered();
+  $('#libCount').textContent = AR_NUM(res.length) + ' عنصر';
+  $('#libList').innerHTML = res.map(g => cardHTML(g, false)).join('');
+  $('#libEmpty').hidden = res.length > 0;
+  bindCards($('#libList'));
+}
+
+/* ---------- sheet ---------- */
+let lastFocus = null;
+function openSheet(g) {
+  lastFocus = document.activeElement;
+  const files = g.files.map(f => `
+    <a class="file-btn" href="https://drive.google.com/file/d/${esc(f.fid)}/view" target="_blank" rel="noopener">
+      <span class="fi">${ICO.open}</span>
+      <span><strong>${esc(f.lab || 'ملف PDF')}</strong>
+      <small>فتح في جوجل درايف${f.pages ? ' · ' + AR_NUM(f.pages) + ' صفحات' : ''}</small></span>
+    </a>`).join('');
+  const tags = [
+    g.g ? `<span class="tag grade">${esc(g.g)}</span>` : '',
+    g.k ? `<span class="tag kind">${esc(g.k)}</span>` : '',
+    g.term ? `<span class="tag">${esc(g.term)}</span>` : '',
+    g.d ? `<span class="tag">${esc(fmtDate(g.d))}</span>` : '',
+  ].join('');
+  $('#sheetBody').innerHTML = `
+    <h2 id="sheetTitle">${esc(g.t)}</h2>
+    <div class="tags">${tags}</div>
+    ${files ? `<div class="file-list">${files}</div>` : ''}
+    <div class="sheet-actions">
+      ${g.p ? `<a class="btn btn-line" href="${esc(g.p)}" target="_blank" rel="noopener">افتح المقال على الموقع</a>` : ''}
+      <button class="btn btn-gold" id="sheetShare">شارك</button>
+    </div>
+    <p class="sheet-note">الملفات محفوظة على جوجل درايف وبتفتح بضغطة. لو الملف مش بيفتح، جرّب من المتصفح أو تواصل واتساب.</p>`;
+  const sh = $('#sheetShare');
+  if (sh) sh.addEventListener('click', () => shareItem(g));
+  $('#sheet').hidden = false;
+  $('#sheetBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  $('#sheet').hidden = true;
+  $('#sheetBackdrop').hidden = true;
+  document.body.style.overflow = '';
+  if (lastFocus && lastFocus.focus) lastFocus.focus();
+}
+
+/* ---------- share ---------- */
+async function shareItem(g) {
+  const url = g.p || location.href;
+  const text = g.t;
+  try {
+    if (navigator.share) { await navigator.share({ title: 'مذكرة التفوق', text, url }); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(text + '\n' + url); toast('اتنسخ اللينك'); }
+  catch (e) { toast('مش قادر أنسخ، انسخ اللينك من المتصفح'); }
+}
+function toast(msg) {
+  let t = $('#toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.className = 'offline-pill'; document.body.appendChild(t); }
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+/* ---------- navigation ---------- */
+function go(tab) {
+  state.tab = tab;
+  $$('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + tab));
+  $$('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  if (tab === 'lib') renderLib();
+}
+
+/* ---------- init ---------- */
+function initNav() {
+  $$('.tab').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
+  $$('[data-goto]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.kind) { state.kind = b.dataset.kind; state.grade = ''; state.q = ''; $('#libSearch').value = ''; renderFilters(); }
+    go(b.dataset.goto);
+  }));
+  const homeGo = e => {
+    state.q = e.target.value.trim();
+    $('#libSearch').value = state.q;
+    renderLib();
+    if (state.q) go('lib');
+  };
+  $('#homeSearch').addEventListener('change', homeGo);
+  $('#homeSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); homeGo(e); e.target.blur(); } });
+  $('#homeSearch').addEventListener('search', e => { if (!e.target.value) { state.q = ''; $('#libSearch').value = ''; renderLib(); } });
+  $('#libSearch').addEventListener('input', e => { state.q = e.target.value; renderLib(); });
+  $('#clearFilters').addEventListener('click', () => {
+    state.q = ''; state.grade = ''; state.kind = '';
+    $('#libSearch').value = ''; $('#homeSearch').value = '';
+    renderFilters(); renderLib();
+  });
+  $('#sheetClose').addEventListener('click', closeSheet);
+  $('#sheetBackdrop').addEventListener('click', closeSheet);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  $('#waBtn').href = WA;
+  $('#ytAll').href = CHANNEL;
+  $('#shareBtn').addEventListener('click', async () => {
+    try {
+      if (navigator.share) return void await navigator.share({ title: 'مذكرة التفوق', text: 'تطبيق مذكرة التفوق — ملازم ونماذج رياضيات', url: location.href });
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(location.href); toast('اتنسخ لينك التطبيق'); } catch (e) { toast(location.href); }
+  });
+}
+
+function initInstall() {
+  window.addEventListener('beforeinstallprompt', e => {
+    e.preventDefault(); deferredPrompt = e;
+    $('#installCard').hidden = false; $('#installTop').hidden = false;
+  });
+  const doInstall = async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    try { await deferredPrompt.userChoice; } catch (e) { }
+    deferredPrompt = null;
+    $('#installCard').hidden = true; $('#installTop').hidden = true;
+  };
+  $('#installBtn').addEventListener('click', doInstall);
+  $('#installTop').addEventListener('click', doInstall);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  if (isIOS && !standalone) {
+    $('#installCard').hidden = false;
+    $('#installCard').querySelector('strong').textContent = 'ثبّت التطبيق على شاشتك';
+    $('#installCard').querySelector('span').textContent = 'من سفاري: زر المشاركة ← إضافة إلى الشاشة الرئيسية';
+    $('#installBtn').textContent = 'تمام';
+    $('#installBtn').onclick = () => { $('#installCard').hidden = true; };
+  }
+}
+
+function initOnline() {
+  const pill = $('#offlinePill');
+  const upd = () => { pill.hidden = navigator.onLine; };
+  window.addEventListener('online', upd);
+  window.addEventListener('offline', upd);
+  upd();
+}
+
+function initPhoto() {
+  ['#heroPhoto', '#heroPhoto2'].forEach(sel => {
+    const img = $(sel);
+    if (!img) return;
+    img.addEventListener('load', () => {
+      img.hidden = false;
+      const ini = img.parentElement.querySelector('.hero-initial');
+      if (ini) ini.style.display = 'none';
+    });
+    img.addEventListener('error', () => { img.hidden = true; });
+  });
+}
+
+function initSW() {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').catch(() => { });
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initNav(); initInstall(); initOnline(); initPhoto(); initSW();
+  loadData().then(() => {
+    const p = new URLSearchParams(location.search).get('tab');
+    if (p && document.getElementById('view-' + p)) go(p);
+    if (navigator.onLine) refreshFromBlog();
+  });
+});
