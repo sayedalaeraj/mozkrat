@@ -417,6 +417,39 @@ function initNav() {
   });
 }
 
+
+/* ---------- welcome message ---------- */
+const WELCOME_KEY = 'mt_welcome_seen';
+function showWelcome() {
+  const w = $('#welcome');
+  if (!w) return;
+  w.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function hideWelcome(mark) {
+  const w = $('#welcome');
+  if (!w) return;
+  w.hidden = true;
+  document.body.style.overflow = '';
+  if (mark) { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) { } }
+}
+function initWelcome() {
+  $('#welcomeStart').addEventListener('click', () => hideWelcome(true));
+  $('#welcomeSearch').addEventListener('click', () => {
+    hideWelcome(true);
+    go('home');
+    setTimeout(() => {
+      const s = $('#homeSearch');
+      if (s) { s.scrollIntoView({ block: 'center', behavior: 'smooth' }); s.focus(); }
+    }, 80);
+  });
+  const again = $('#welcomeAgain');
+  if (again) again.addEventListener('click', () => showWelcome());
+  let seen = false;
+  try { seen = localStorage.getItem(WELCOME_KEY) === '1'; } catch (e) { }
+  if (!seen) setTimeout(showWelcome, 700);
+}
+
 function initInstall() {
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault(); deferredPrompt = e;
@@ -472,7 +505,7 @@ function initSW() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initNav(); initInstall(); initOnline(); initPhoto(); initSW();
+  initNav(); initWelcome(); initInstall(); initOnline(); initPhoto(); initSW();
   loadData().then(() => {
     const p = new URLSearchParams(location.search).get('tab');
     if (p && document.getElementById('view-' + p)) go(p);
