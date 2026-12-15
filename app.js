@@ -418,13 +418,19 @@ function initNav() {
 }
 
 
-/* ---------- welcome message ---------- */
+/* ---------- welcome message + voice ---------- */
 const WELCOME_KEY = 'mt_welcome_seen';
+const SPOKEN_KEY = 'mt_welcome_spoken';
+const WELCOME_TEXT = 'أهلاً بك في مذكرة التفوق — الأستاذ السيد الأعرج — لجميع المراحل';
+/* لو اتحط ملف صوتي في الريبو اسمه welcome.mp3، ده اللي هيتشغل قبل صوت الجهاز */
+const WELCOME_AUDIO = '';
+
 function showWelcome() {
   const w = $('#welcome');
   if (!w) return;
   w.hidden = false;
   document.body.style.overflow = 'hidden';
+  armWelcomeAudio();
 }
 function hideWelcome(mark) {
   const w = $('#welcome');
@@ -432,6 +438,59 @@ function hideWelcome(mark) {
   w.hidden = true;
   document.body.style.overflow = '';
   if (mark) { try { localStorage.setItem(WELCOME_KEY, '1'); } catch (e) { } }
+}
+function spokenThisSession() {
+  try { return sessionStorage.getItem(SPOKEN_KEY) === '1'; } catch (e) { return false; }
+}
+function markSpoken() {
+  try { sessionStorage.setItem(SPOKEN_KEY, '1'); } catch (e) { }
+}
+function arabicVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  let vs = [];
+  try { vs = window.speechSynthesis.getVoices() || []; } catch (e) { return null; }
+  const ar = vs.filter(v => /^ar/i.test(v.lang || ''));
+  return ar.find(v => /ar[-_]EG/i.test(v.lang)) || ar.find(v => /ar[-_]SA/i.test(v.lang)) || ar[0] || null;
+}
+function speakWelcome(force) {
+  if (!force && spokenThisSession()) return false;
+  if (WELCOME_AUDIO) {
+    try {
+      const au = $('#welcomeAudio') || new Audio(WELCOME_AUDIO);
+      au.currentTime = 0;
+      const p = au.play();
+      if (p && p.catch) p.catch(() => speakWithDevice());
+      markSpoken();
+      return true;
+    } catch (e) { }
+  }
+  return speakWithDevice();
+}
+function speakWithDevice() {
+  if (!('speechSynthesis' in window)) return false;
+  try {
+    const u = new SpeechSynthesisUtterance(WELCOME_TEXT);
+    u.lang = 'ar-EG';
+    u.rate = 0.94;
+    u.pitch = 1;
+    const v = arabicVoice();
+    if (v) { u.voice = v; u.lang = v.lang || 'ar-EG'; }
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(u);
+    markSpoken();
+    return true;
+  } catch (e) { return false; }
+}
+let welcomeAudioArmed = false;
+function armWelcomeAudio() {
+  if (welcomeAudioArmed || spokenThisSession()) return;
+  welcomeAudioArmed = true;
+  const fire = () => {
+    ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach(ev => document.removeEventListener(ev, fire));
+    speakWelcome(false);
+  };
+  ['pointerdown', 'touchstart', 'keydown', 'scroll'].forEach(ev =>
+    document.addEventListener(ev, fire, { passive: true }));
 }
 function initWelcome() {
   $('#welcomeStart').addEventListener('click', () => hideWelcome(true));
@@ -443,8 +502,16 @@ function initWelcome() {
       if (s) { s.scrollIntoView({ block: 'center', behavior: 'smooth' }); s.focus(); }
     }, 80);
   });
+  const listen = $('#welcomeListen');
+  if (listen) listen.addEventListener('click', e => { e.preventDefault(); speakWelcome(true); });
   const again = $('#welcomeAgain');
   if (again) again.addEventListener('click', () => showWelcome());
+  const listenAgain = $('#listenAgain');
+  if (listenAgain) listenAgain.addEventListener('click', () => speakWelcome(true));
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.getVoices(); } catch (e) { }
+    window.speechSynthesis.onvoiceschanged = () => { try { window.speechSynthesis.getVoices(); } catch (e) { } };
+  }
   let seen = false;
   try { seen = localStorage.getItem(WELCOME_KEY) === '1'; } catch (e) { }
   if (!seen) setTimeout(showWelcome, 700);
