@@ -477,7 +477,11 @@ function speakWelcome(force) {
       if (!au.paused && !au.ended) return true;
       au.currentTime = 0;
       const p = au.play();
-      if (p && p.catch) p.catch(() => { welcomeAudioFailed = true; speakWithDevice(); });
+      if (p && p.catch) p.catch(err => {
+        if (err && err.name === 'NotAllowedError') return; /* محتاج لمسة حقيقية: نجرب تاني في اللمسة الجاية */
+        welcomeAudioFailed = true;
+        speakWithDevice();
+      });
       markSpoken();
       return true;
     } catch (e) { welcomeAudioFailed = true; }
