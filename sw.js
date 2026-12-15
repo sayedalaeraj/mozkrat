@@ -1,5 +1,5 @@
 /* مذكرة التفوق — service worker */
-const CACHE = 'mozkrat-v1';
+const CACHE = 'mozkrat-v2';
 const SHELL = [
   './',
   'index.html',
@@ -65,7 +65,25 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // everything else (own assets + remote images): cache first, then network
+  const sameOrigin = url.origin === location.origin;
+
+  // own assets: stale-while-revalidate so a new release lands on the next open
+  if (sameOrigin) {
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      const hit = await c.match(req);
+      const net = fetch(req).then(res => {
+        if (res && res.ok) c.put(req, res.clone());
+        return res;
+      }).catch(() => null);
+      if (hit) { net; return hit; }
+      const res = await net;
+      return res || Response.error();
+    })());
+    return;
+  }
+
+  // remote images (thumbnails): cache first, then network
   e.respondWith((async () => {
     const c = await caches.open(CACHE);
     const hit = await c.match(req);

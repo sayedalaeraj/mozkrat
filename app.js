@@ -113,7 +113,8 @@ function refreshFromBlog() {
         const entries = (feed && feed.feed && feed.feed.entry) || [];
         if (entries.length > 15) {
           const parsed = parseEntries(entries);
-          if (parsed.items.length > 10) {
+          const floor = Math.max(15, Math.floor((DATA.items.length || 0) * 0.6));
+          if (parsed.items.length >= floor) {
             DATA.items = parsed.items;
             DATA.articles = parsed.articles;
             DATA.built = new Date().toISOString().slice(0, 10);
@@ -384,10 +385,15 @@ function initNav() {
     if (b.dataset.kind) { state.kind = b.dataset.kind; state.grade = ''; state.q = ''; $('#libSearch').value = ''; renderFilters(); }
     go(b.dataset.goto);
   }));
-  $('#homeSearch').addEventListener('input', e => {
-    state.q = e.target.value; $('#libSearch').value = state.q; renderLib();
+  const homeGo = e => {
+    state.q = e.target.value.trim();
+    $('#libSearch').value = state.q;
+    renderLib();
     if (state.q) go('lib');
-  });
+  };
+  $('#homeSearch').addEventListener('change', homeGo);
+  $('#homeSearch').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); homeGo(e); e.target.blur(); } });
+  $('#homeSearch').addEventListener('search', e => { if (!e.target.value) { state.q = ''; $('#libSearch').value = ''; renderLib(); } });
   $('#libSearch').addEventListener('input', e => { state.q = e.target.value; renderLib(); });
   $('#clearFilters').addEventListener('click', () => {
     state.q = ''; state.grade = ''; state.kind = '';
@@ -464,6 +470,8 @@ function initSW() {
 document.addEventListener('DOMContentLoaded', () => {
   initNav(); initInstall(); initOnline(); initPhoto(); initSW();
   loadData().then(() => {
+    const p = new URLSearchParams(location.search).get('tab');
+    if (p && document.getElementById('view-' + p)) go(p);
     if (navigator.onLine) refreshFromBlog();
   });
 });
