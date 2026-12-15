@@ -238,5 +238,5 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .welcome-badge{display:inline-block;background:rgba(224,187,70,.18);color:#f4d97a;border:1px solid rgba(224,187,70,.45);border-radius:999px;font-size:11px;padding:4px 11px;margin-bottom:12px}
 .welcome-card h2{font-size:19px;margin:0 0 8px;line-height:1.55}
 .welcome-card p{margin:0 0 16px;font-size:12.8px;line-height:1.85;color:rgba(255,255,255,.88)}
-.welcome-card .btn{width:100%}
+.welcome-card .btn{width:100%;display:flex;justify-content:center;text-align:center}
 .welcome-search{margin-top:8px;background:none;border:0;color:rgba(255,255,255,.82);font-size:12px;text-decoration:underline;text-underline-offset:3px;padding:6px 4px;cursor:pointer;font-family:inherit}
