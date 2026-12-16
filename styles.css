@@ -292,3 +292,27 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 
 /* keep hidden lists actually hidden (display rules override [hidden]) */
 [hidden]{display:none !important}
+
+/* ---------- الوضع الليلي (اختياري) ---------- */
+[data-theme="dark"]{
+  --bg:#0d1512;
+  --card:#15201b;
+  --ink:#eef4f0;
+  --ink-2:#c3d2c9;
+  --muted:#93a89d;
+  --line:#24322b;
+  --brand:#0f4a36;
+  --brand-2:#1c7d57;
+  --brand-3:#27a06a;
+  --gold-soft:#2a2513;
+  --shadow:0 1px 2px rgba(0,0,0,.5),0 8px 24px -14px rgba(0,0,0,.8);
+}
+[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+[data-theme="dark"] .card,[data-theme="dark"] .vcard,[data-theme="dark"] .ttcard,[data-theme="dark"] .row-btn,[data-theme="dark"] .search-wrap,[data-theme="dark"] .about-card,[data-theme="dark"] .assist-panel{background:var(--card);border-color:var(--line)}
+[data-theme="dark"] .chip{background:var(--card);border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .chip.on{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
+[data-theme="dark"] .chip.grade.on{background:var(--gold-soft);border-color:#4a3f16;color:#f2d98a}
+[data-theme="dark"] .tag{background:#1d2a24;border-color:#2a3a32;color:var(--ink-2)}
+[data-theme="dark"] .topbar,[data-theme="dark"] .tabbar{background:var(--card);border-color:var(--line)}
+[data-theme="dark"] .search-wrap input{background:transparent;color:var(--ink)}
+[data-theme="dark"] .empty{color:var(--muted)}

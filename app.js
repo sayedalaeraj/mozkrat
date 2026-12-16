@@ -815,6 +815,26 @@ function initTikTok() {
   });
 }
 
+function initTheme() {
+  const KEY = 'mt_theme';
+  const apply = t => {
+    if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    else document.documentElement.removeAttribute('data-theme');
+  };
+  let saved = '';
+  try { saved = localStorage.getItem(KEY) || ''; } catch (e) { }
+  if (!saved) { try { saved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { saved = 'light'; } }
+  apply(saved);
+  const btn = $('#themeBtn');
+  if (!btn) return;
+  btn.addEventListener('click', () => {
+    const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const next = dark ? 'light' : 'dark';
+    apply(next);
+    try { localStorage.setItem(KEY, next); } catch (e) { }
+  });
+}
+
 function initSW() {
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -824,7 +844,7 @@ function initSW() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initSW'].forEach(fn => {
+  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW'].forEach(fn => {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
   });
   loadData().then(() => {
