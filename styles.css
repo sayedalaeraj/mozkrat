@@ -316,3 +316,5 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 [data-theme="dark"] .topbar,[data-theme="dark"] .tabbar{background:var(--card);border-color:var(--line)}
 [data-theme="dark"] .search-wrap input{background:transparent;color:var(--ink)}
 [data-theme="dark"] .empty{color:var(--muted)}
+[data-theme="dark"] .tabbar,[data-theme="dark"] .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card)}
+[data-theme="dark"] .tab.active{color:var(--gold)}
