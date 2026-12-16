@@ -73,18 +73,26 @@ function toGroups(items) {
   return arr;
 }
 
-const REFRESH_MS = 10 * 60 * 1000; /* كل 10 دقايق */
+const REFRESH_MS = 60 * 1000;          /* كل دقيقة وهو مفتوح */
+const YT_MS = 5 * 60 * 1000;           /* يوتيوب عبر proxy كل 5 دقايق */
+const YT_BACKOFF = 30 * 60 * 1000;     /* لو الـproxy فشل منحاولش تاني بسرعة */
+const CHANNEL_ID = 'UC1Zn4Q2_3b_af_LYBshjEQg';
 let lastSig = '';
+let lastYt = 0, ytFailUntil = 0;
+
+const byDate = (a, b) => (b.d || '').localeCompare(a.d || '');
+const itemKey = i => (i.p || '') + '|' + (i.fid || '') + '|' + (i.t || '');
+const artKey = a => a.u || a.t || '';
 
 function sigOf(d) {
   try { return JSON.stringify([d.items || [], d.articles || [], d.videos || [], d.tiktok || []]); }
   catch (e) { return ''; }
 }
 
-/* بيجيب data.json من الشبكة ويطبّقه لو فيه جديد. بيرجع true لو فيه تغيير */
+/* ---------- 1) data.json (الأكشن) ---------- */
 async function fetchData() {
   try {
-    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    const r = await fetch('data.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' });
     if (!r.ok) return false;
     const d = await r.json();
     if (!d || !Array.isArray(d.items)) return false;
@@ -97,9 +105,99 @@ async function fetchData() {
   } catch (e) { return false; }
 }
 
-async function refreshData() {
-  const changed = await fetchData();
-  if (changed) renderAll();
+/* ---------- 2) فيد المدونة مباشرة من المتصفح (JSONP، آخر 8 بوستات) ---------- */
+function pollBlog() {
+  return new Promise(resolve => {
+    const cb = 'mtPoll' + Date.now();
+    const s = document.createElement('script');
+    let done = false;
+    const fin = ok => {
+      if (done) return; done = true;
+      try { delete window[cb]; } catch (e) { window[cb] = undefined; }
+      s.remove(); resolve(ok);
+    };
+    window[cb] = feed => {
+      let changed = false;
+      try {
+        const entries = (feed && feed.feed && feed.feed.entry) || [];
+        if (entries.length) {
+          const parsed = parseEntries(entries);
+          const seenI = new Set(DATA.items.map(itemKey));
+          const seenA = new Set(DATA.articles.map(artKey));
+          const newI = parsed.items.filter(i => !seenI.has(itemKey(i)));
+          const newA = parsed.articles.filter(a => !seenA.has(artKey(a)));
+          if (newI.length || newA.length) {
+            DATA.items = newI.concat(DATA.items).sort(byDate);
+            DATA.articles = newA.concat(DATA.articles).sort(byDate).slice(0, 60);
+            DATA.built = new Date().toISOString().slice(0, 10);
+            GROUPS = toGroups(DATA.items);
+            try { localStorage.setItem('mt_data', JSON.stringify(DATA)); } catch (e) { }
+            changed = true;
+          }
+        }
+      } catch (e) { }
+      fin(changed);
+    };
+    s.src = SITE + 'feeds/posts/default?alt=json-in-script&max-results=8&callback=' + cb;
+    s.onerror = () => fin(false);
+    setTimeout(() => fin(false), 10000);
+    document.head.appendChild(s);
+  });
+}
+
+/* ---------- 3) يوتيوب: RSS عبر proxy عام، ولو فشل نعتمد على data.json ---------- */
+function parseYT(xml) {
+  try {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    return Array.from(doc.getElementsByTagName('entry')).map(e => {
+      const id = (e.getElementsByTagName('yt:videoId')[0] || {}).textContent || '';
+      const t = (e.getElementsByTagName('title')[0] || {}).textContent || '';
+      const d = ((e.getElementsByTagName('published')[0] || {}).textContent || '').slice(0, 10);
+      return id && t ? { id, t, d } : null;
+    }).filter(Boolean);
+  } catch (e) { return []; }
+}
+
+async function pollYouTube() {
+  const now = Date.now();
+  if (now - lastYt < YT_MS || now < ytFailUntil) return false;
+  lastYt = now;
+  const feed = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL_ID;
+  const proxies = [
+    'https://api.allorigins.win/raw?url=' + encodeURIComponent(feed),
+    'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(feed)
+  ];
+  for (const url of proxies) {
+    try {
+      const ctl = new AbortController();
+      const t = setTimeout(() => ctl.abort(), 9000);
+      const r = await fetch(url, { cache: 'no-store', signal: ctl.signal });
+      clearTimeout(t);
+      if (!r.ok) continue;
+      const vids = parseYT(await r.text());
+      if (vids.length) {
+        const sig = JSON.stringify(vids.slice(0, 15));
+        if (sig !== JSON.stringify(DATA.videos || [])) {
+          DATA.videos = vids.slice(0, 15);
+          try { localStorage.setItem('mt_data', JSON.stringify(DATA)); } catch (e) { }
+          return true;
+        }
+        return false;
+      }
+    } catch (e) { }
+  }
+  ytFailUntil = now + YT_BACKOFF;   /* الـproxy مش شغال: نرجع لـdata.json */
+  return false;
+}
+
+/* ---------- التحديث الدوري ---------- */
+async function refreshAll() {
+  if (document.hidden) return false;
+  let changed = false;
+  if (await fetchData()) changed = true;
+  if (await pollBlog()) changed = true;
+  if (await pollYouTube()) changed = true;
+  if (changed) renderAll();   /* نحدّث القوائم بس، من غير reload */
   return changed;
 }
 
@@ -110,31 +208,14 @@ async function loadData() {
     if (c) cached = JSON.parse(c);
   } catch (e) { }
   if (cached) { lastSig = sigOf(cached); applyData(cached); }
-  renderAll();          /* نعرض المحفوظ فورًا (يشتغل أوفلاين) */
-  await refreshData();  /* وبعدها نجيب الأحدث من الشبكة */
+  renderAll();
+  await refreshAll();          /* فورًا عند الفتح */
 }
 
 function startAutoRefresh() {
-  setInterval(() => {
-    if (document.visibilityState === 'visible') refreshData();
-  }, REFRESH_MS);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') refreshData();
-  });
-}
-
-function applyData(d) {
-  DATA = {
-    items: Array.isArray(d.items) ? d.items : [],
-    articles: Array.isArray(d.articles) ? d.articles : [],
-    videos: Array.isArray(d.videos) ? d.videos : [],
-    tiktok: Array.isArray(d.tiktok) ? d.tiktok : [],
-    built: d.built || '',
-  };
-  const byDate = (a, b) => (b.d || '').localeCompare(a.d || '');
-  DATA.items = DATA.items.slice().sort(byDate);
-  DATA.articles = DATA.articles.slice().sort(byDate);
-  GROUPS = toGroups(DATA.items);
+  setInterval(() => { if (!document.hidden) refreshAll(); }, REFRESH_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshAll(); });
+  window.addEventListener('online', () => refreshAll());
 }
 
 /* live refresh from the blog feed (JSONP — works without CORS) */
