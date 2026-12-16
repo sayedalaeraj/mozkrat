@@ -422,7 +422,7 @@ function initNav() {
 /* ---------- welcome message + voice ---------- */
 const WELCOME_KEY = 'mt_welcome_seen';
 const PLAYED_KEY = 'mt_welcome_played';
-const WELCOME_TEXT = 'أهلاً بيك في موقع الأستاذ السيد. أقدر أساعدك إزاي؟';
+const WELCOME_TEXT = 'أهلاً بكم في تطبيق مذكرة التفوق، مع الأستاذ السيد الأعرج.';
 const WELCOME_AUDIO = 'welcome.mp3';
 
 function showWelcome() {
