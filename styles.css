@@ -289,3 +289,6 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .ttcard h3{margin:8px 9px 10px;font-size:12px;font-weight:700;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hscroll .ttcard{flex:0 0 142px;scroll-snap-align:start}
 .hscroll .ttcard h3{font-size:11px}
+
+/* keep hidden lists actually hidden (display rules override [hidden]) */
+[hidden]{display:none !important}
