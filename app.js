@@ -279,8 +279,10 @@ function setVidSource(src) {
     ? 'شرح وحلول على قناة الأستاذ السيد الأعرج على يوتيوب.'
     : 'مقاطع قصيرة من حساب الأستاذ السيد الأعرج على تيك توك.';
   const a = $('#vidAll');
-  a.href = isYt ? CHANNEL : TIKTOK;
-  a.textContent = isYt ? 'افتح القناة على يوتيوب' : 'افتح الحساب على تيك توك';
+  if (a) {
+    a.href = isYt ? CHANNEL : TIKTOK;
+    a.textContent = isYt ? 'افتح القناة على يوتيوب' : 'افتح الحساب على تيك توك';
+  }
 }
 
 function renderFeed() {
@@ -448,7 +450,7 @@ function initNav() {
   $('#sheetBackdrop').addEventListener('click', closeSheet);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   $('#waBtn').href = WA;
-  $('#ytAll').href = CHANNEL;
+  const allBtn = $('#vidAll'); if (allBtn) allBtn.href = CHANNEL;
   $('#shareBtn').addEventListener('click', async () => {
     try {
       if (navigator.share) return void await navigator.share({ title: 'مذكرة التفوق', text: 'تطبيق مذكرة التفوق — ملازم ونماذج رياضيات', url: location.href });
