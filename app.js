@@ -73,20 +73,42 @@ function toGroups(items) {
   return arr;
 }
 
+const FRESH_MS = 6 * 60 * 60 * 1000; /* البيانات تعتبر حديثة 6 ساعات */
+
+function dataAge(d) {
+  const t = d && (d.builtAt || d.built);
+  const ms = t ? Date.parse(t) : NaN;
+  return isNaN(ms) ? Infinity : (Date.now() - ms);
+}
+
+async function fetchData() {
+  try {
+    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const d = await r.json();
+    if (!d || !Array.isArray(d.items)) return false;
+    applyData(d);
+    try { localStorage.setItem('mt_data', JSON.stringify(d)); } catch (e) { }
+    return true;
+  } catch (e) { return false; }
+}
+
 async function loadData() {
+  let cached = null;
   try {
-    const cached = localStorage.getItem('mt_data');
-    if (cached) applyData(JSON.parse(cached));
+    const c = localStorage.getItem('mt_data');
+    if (c) cached = JSON.parse(c);
   } catch (e) { }
-  try {
-    const r = await fetch('data.json', { cache: 'no-cache' });
-    if (r.ok) {
-      const d = await r.json();
-      applyData(d);
-      try { localStorage.setItem('mt_data', JSON.stringify(d)); } catch (e) { }
-    }
-  } catch (e) { /* offline: keep cache */ }
+  if (cached) applyData(cached);
+  /* لو مفيش نسخة محفوظة أو أقدم من 6 ساعات: نجيب من الشبكة الأول قبل العرض */
+  if (!cached || dataAge(cached) > FRESH_MS) {
+    await fetchData();
+    renderAll();
+    return;
+  }
   renderAll();
+  /* النسخة حديثة: نعرض فورًا ونجيب أحدث في الخلفية */
+  fetchData().then(ok => { if (ok) renderAll(); });
 }
 
 function applyData(d) {

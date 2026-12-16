@@ -1,0 +1,175 @@
+/* مذكرة التفوق — بناء data.json تلقائيًا
+   المصادر: فيد مدونة أخبارنا (JSON) + RSS قناة يوتيوب
+   يعمل من GitHub Actions كل 6 ساعات، ويمكن تشغيله يدويًا: node build-data.mjs */
+import { readFile, writeFile } from 'node:fs/promises';
+
+const SITE = 'https://akhbaronasayed.blogspot.com/';
+const CHANNEL_ID = 'UC1Zn4Q2_3b_af_LYBshjEQg';
+const FEED_PAGE = n => SITE + 'feeds/posts/default?alt=json&max-results=150&start-index=' + n;
+const RSS = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL_ID;
+const OUT = new URL('./data.json', import.meta.url);
+
+const norm = s => (s || '')
+  .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+  .replace(/[أإآٱ]/g, 'ا')
+  .replace(/ى/g, 'ي')
+  .replace(/ة/g, 'ه')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+const clean = h => (h || '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/\s+/g, ' ').trim();
+
+const GRADES = [
+  ['أولى ابتدائي', ['اول[يى]\\s*ابتدائي', 'الاول الابتدائي']],
+  ['تانية ابتدائي', ['تاني[هة]\\s*ابتدائي', 'الثاني الابتدائي']],
+  ['تالتة ابتدائي', ['تالت[هة]\\s*ابتدائي', 'ثالث[هة]\\s*ابتدائي']],
+  ['رابعة ابتدائي', ['رابع[هة]\\s*ابتدائي']],
+  ['خامسة ابتدائي', ['خامس[هة]\\s*ابتدائي']],
+  ['سادسة ابتدائي', ['سادس[هة]\\s*ابتدائي', 'السادس الابتدائي']],
+  ['أولى إعدادي', ['اول[يى]\\s*اعدادي', 'الاول الاعدادي']],
+  ['تانية إعدادي', ['تاني[هة]\\s*اعدادي', 'الثاني الاعدادي']],
+  ['تالتة إعدادي', ['تالت[هة]\\s*اعدادي', 'ثالث[هة]\\s*اعدادي', 'الثالث الاعدادي']],
+  ['أولى ثانوي', ['اول[يى]\\s*ثانوي']],
+  ['تانية ثانوي', ['تاني[هة]\\s*ثانوي']],
+  ['تالتة ثانوي', ['تالت[هة]\\s*ثانوي', 'ثالث[هة]\\s*ثانوي']],
+];
+
+const kindOf = t => {
+  const n = norm(t);
+  if (n.indexOf('تقييم') > -1) return 'تقييمات وزارية';
+  if (n.indexOf('نموذج') > -1 || n.indexOf('امتحان') > -1) return 'نماذج امتحانات';
+  if (n.indexOf('حل كتاب') > -1) return 'حل الكتب';
+  if (n.indexOf('مذكره') > -1 || n.indexOf('ملزمه') > -1 || n.indexOf('مراجعه') > -1 || n.indexOf('تدريبات') > -1) return 'مذكرات وملازم';
+  return '';
+};
+
+function parseEntries(entries) {
+  const items = [], articles = [];
+  for (const x of entries) {
+    const title = clean(x.title && x.title.$t);
+    if (!title) continue;
+    const html = (x.content && x.content.$t) || (x.summary && x.summary.$t) || '';
+    let url = '';
+    (x.link || []).forEach(l => { if (l.rel === 'alternate') url = l.href; });
+    const date = ((x.published && x.published.$t) || '').slice(0, 10);
+    const cats = (x.category || []).map(c => c.term).join(' ');
+    const body = clean(html);
+    let grade = '', kind = kindOf(title), term = '';
+    const blob = norm(title + ' ' + cats + ' ' + body.slice(0, 400));
+    for (const [g, pats] of GRADES) { if (pats.some(p => new RegExp(p).test(blob))) { grade = g; break; } }
+    if (/الترم الثاني|الفصل الدراسي الثاني|ترم تاني/.test(blob)) term = 'الترم الثاني';
+    else if (/الترم الاول|الفصل الدراسي الاول|ترم اول/.test(blob)) term = 'الترم الأول';
+    let thumb = (x.media$thumbnail && x.media$thumbnail.url) || '';
+    thumb = thumb.replace(/\/s\d+(-c)?\//, '/w480-h320-p-k-no-nu/');
+    const seen = new Set(); const files = [];
+    const re = /<a[^>]+href="([^"]*drive\.google\.com[^"]*)"[^>]*>([\s\S]*?)<\/a>/g;
+    let m;
+    while ((m = re.exec(html))) {
+      const fm = /(?:file\/d\/|id=)([A-Za-z0-9_-]{20,})/.exec(m[1]);
+      if (!fm || seen.has(fm[1])) continue;
+      seen.add(fm[1]);
+      const lab = clean(m[2]).replace(/[٠-٩0-9]+\s*صفح[^\s)]*\s*\)?/g, '').replace(/\(/g, ' ')
+        .replace(/[—\-|]/g, ' ').replace(/\s+/g, ' ').trim();
+      files.push({ fid: fm[1], lab: lab || 'ملف PDF', pages: 0 });
+    }
+    if (kind || grade) articles.push({ t: title, u: url, d: date, img: thumb, k: kind, g: grade, term });
+    if (files.length) files.forEach(f => items.push({ t: title, p: url, g: grade, term, k: kind || 'ملازم', fid: f.fid, lab: f.lab, pages: 0, d: date, img: thumb }));
+    else if (kind || grade) items.push({ t: title, p: url, g: grade, term, k: kind || 'مقالات تعليمية', fid: '', lab: '', pages: 0, d: date, img: thumb, type: 'post' });
+  }
+  return { items, articles };
+}
+
+async function getJSON(url, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': 'mozkrat-bot/1.0' } });
+      if (r.ok) return await r.json();
+      console.error('HTTP', r.status, url);
+    } catch (e) { console.error('fetch failed', url, e.message); }
+    await new Promise(r => setTimeout(r, 2000 * (i + 1)));
+  }
+  return null;
+}
+
+async function getText(url, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      const r = await fetch(url, { headers: { 'user-agent': 'mozkrat-bot/1.0' } });
+      if (r.ok) return await r.text();
+      console.error('HTTP', r.status, url);
+    } catch (e) { console.error('fetch failed', url, e.message); }
+    await new Promise(r => setTimeout(r, 2000 * (i + 1)));
+  }
+  return null;
+}
+
+const decode = s => (s || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+  .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d));
+
+function parseRSS(xml) {
+  if (!xml) return [];
+  const out = [];
+  const re = /<entry>([\s\S]*?)<\/entry>/g;
+  let m;
+  while ((m = re.exec(xml))) {
+    const e = m[1];
+    const id = (/<yt:videoId>([^<]+)<\/yt:videoId>/.exec(e) || [])[1] || '';
+    const t = decode((/<title>([\s\S]*?)<\/title>/.exec(e) || [])[1] || '').trim();
+    const d = ((/<published>([^<]+)<\/published>/.exec(e) || [])[1] || '').slice(0, 10);
+    if (id && t) out.push({ id, t, d });
+  }
+  return out;
+}
+
+let old = { items: [], articles: [], videos: [], tiktok: [] };
+try { old = JSON.parse(await readFile(OUT, 'utf8')); } catch (e) { console.log('no existing data.json'); }
+
+let entries = [];
+for (let start = 1, page = 0; page < 4; page++, start += 150) {
+  const feed = await getJSON(FEED_PAGE(start));
+  const e = (feed && feed.feed && feed.feed.entry) || [];
+  entries = entries.concat(e);
+  if (e.length < 150) break;
+}
+const parsed = entries.length ? parseEntries(entries) : null;
+if (!parsed || parsed.items.length < 5) {
+  console.error('blog feed unusable — keeping previous items');
+}
+
+const rssVideos = parseRSS(await getText(RSS));
+
+const keyOf = i => (i.p || '') + '|' + (i.fid || '') + '|' + (i.t || '');
+const manual = (old.items || []).filter(i => !i.p);
+const base = parsed ? parsed.items : (old.items || []);
+const seen = new Set();
+const items = [];
+for (const it of base.concat(manual)) {
+  const k = keyOf(it);
+  if (seen.has(k)) continue;
+  seen.add(k);
+  items.push(it);
+}
+items.sort((a, b) => (b.d || '').localeCompare(a.d || ''));
+
+const articles = (parsed ? parsed.articles : (old.articles || []))
+  .slice().sort((a, b) => (b.d || '').localeCompare(a.d || '')).slice(0, 60);
+
+const videos = (rssVideos.length ? rssVideos : (old.videos || [])).slice(0, 15);
+
+const data = {
+  built: new Date().toISOString().slice(0, 10),
+  builtAt: new Date().toISOString(),
+  sources: { blog: !!parsed, youtube: rssVideos.length > 0 },
+  site: SITE,
+  channel: 'https://www.youtube.com/@mathematicsexplanation',
+  items, articles, videos,
+  tiktok: old.tiktok || [],
+};
+
+await writeFile(OUT, JSON.stringify(data, null, 0) + '\n', 'utf8');
+console.log(JSON.stringify({
+  items: items.length, articles: articles.length, videos: videos.length,
+  tiktok: data.tiktok.length, builtAt: data.builtAt, sources: data.sources,
+}));
