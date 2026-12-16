@@ -318,3 +318,11 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 [data-theme="dark"] .empty{color:var(--muted)}
 [data-theme="dark"] .tabbar,[data-theme="dark"] .topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--card)}
 [data-theme="dark"] .tab.active{color:var(--gold)}
+
+/* ---------- section bar (muse style) ---------- */
+.secbar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:12px 0 2px;margin:0 0 6px;scroll-snap-type:x proximity}
+.secbar::-webkit-scrollbar{display:none}
+.secbar-item{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start;border:1px solid var(--line);background:var(--card);color:var(--ink-2);border-radius:999px;padding:8px 14px;font-size:13.5px;font-weight:700;line-height:1.4;box-shadow:var(--shadow)}
+.secbar-item.on{background:var(--brand);border-color:var(--brand);color:#fff}
+[data-theme="dark"] .secbar-item{background:var(--card);border-color:var(--line);color:var(--ink)}
+[data-theme="dark"] .secbar-item.on{background:var(--brand-2);border-color:var(--brand-2);color:#fff}

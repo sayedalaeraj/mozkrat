@@ -435,6 +435,26 @@ function initNav() {
     if (b.dataset.tt) setVidSource('tt');
     go(b.dataset.goto);
   }));
+  const secbar = $('#secbar');
+  if (secbar) secbar.addEventListener('click', e => {
+    const b = e.target.closest('.secbar-item');
+    if (!b) return;
+    $$('.secbar-item').forEach(x => x.classList.toggle('on', x === b));
+    const s = b.dataset.sec;
+    if (s === 'grades') {
+      const g = $('#homeGrades');
+      if (g) g.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    if (s === 'notes' || s === 'exams') {
+      state.kind = s === 'notes' ? 'مذكرات وملازم' : 'نماذج امتحانات';
+      state.grade = ''; state.q = '';
+      const ls = $('#libSearch'); if (ls) ls.value = '';
+      renderFilters(); go('lib'); return;
+    }
+    if (s === 'tt') { setVidSource('tt'); go('vid'); return; }
+    go(s);
+  });
   const homeGo = e => {
     state.q = e.target.value.trim();
     $('#libSearch').value = state.q;

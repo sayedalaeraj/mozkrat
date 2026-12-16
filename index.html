@@ -33,7 +33,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="icon" href="icon-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=25">
+<link rel="stylesheet" href="styles.css?v=26">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -143,6 +143,16 @@
         <button class="btn btn-ghost" data-goto="lib" data-kind="نماذج امتحانات">النماذج والحلول</button>
       </div>
     </div>
+
+    <nav class="secbar" id="secbar" aria-label="أقسام التطبيق">
+      <button class="secbar-item active" data-sec="lib">المكتبة</button>
+      <button class="secbar-item" data-sec="notes">المذكرات والملازم</button>
+      <button class="secbar-item" data-sec="exams">النماذج والحلول</button>
+      <button class="secbar-item" data-sec="vid">الفيديوهات</button>
+      <button class="secbar-item" data-sec="tt">تيك توك</button>
+      <button class="secbar-item" data-sec="grades">الصفوف</button>
+      <button class="secbar-item" data-sec="me">تواصل</button>
+    </nav>
 
     <div class="search-wrap">
       <svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -352,6 +362,6 @@
 
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
