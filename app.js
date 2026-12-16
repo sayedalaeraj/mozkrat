@@ -3,6 +3,7 @@
 
 const SITE = 'https://akhbaronasayed.blogspot.com/';
 const CHANNEL = 'https://www.youtube.com/@mathematicsexplanation';
+const TIKTOK = 'https://www.tiktok.com/@sayed11yasser';
 const WA = 'https://wa.me/201140166196?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85+%D8%B9%D9%84%D9%8A%D9%83%D9%85+%D8%A3%D8%B3%D8%AA%D8%A7%D8%B0+%D8%A7%D9%84%D8%B3%D9%8A%D8%AF%D8%8C+%D8%AC%D8%A7%D9%8A+%D9%85%D9%86+%D8%AA%D8%B7%D8%A8%D9%8A%D9%82+%C2%AB%D9%85%D8%B0%D9%83%D8%B1%D8%A9+%D8%A7%D9%84%D8%AA%D9%81%D9%88%D9%82%C2%BB+%D9%88%D8%B9%D8%A7%D9%8A%D8%B2+%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1+%D8%B9%D9%86+%D8%A7%D9%84%D9%85%D8%B0%D9%83%D8%B1%D8%A7%D8%AA+%D9%88%D8%A7%D9%84%D9%86%D9%85%D8%A7%D8%B0%D8%AC.';
 const VERSION = '1.0';
 const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -10,9 +11,9 @@ const GRADE_ORDER = ['أولى ابتدائي','تانية ابتدائي','تا
   'أولى إعدادي','تانية إعدادي','تالتة إعدادي','أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
 const KIND_ORDER = ['كتب الوزارة','مذكرات وملازم','نماذج امتحانات','تقييمات وزارية','حل الكتب'];
 
-let DATA = { items: [], articles: [], videos: [], built: '' };
+let DATA = { items: [], articles: [], videos: [], tiktok: [], built: '' };
 let GROUPS = [];
-let state = { tab: 'home', q: '', grade: '', kind: '' };
+let state = { tab: 'home', q: '', grade: '', kind: '', vid: 'yt' };
 let deferredPrompt = null;
 
 const $ = (s, r) => (r || document).querySelector(s);
@@ -48,6 +49,7 @@ const ICO = {
   open: '<svg viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>',
   dl: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6Z"/></svg>',
+  tt: '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" stroke="none"><path d="M16.5 3h-2.4v10.9a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9a5.2 5.2 0 1 0 4.2 5.1V7.4a5 5 0 0 0 3 1V6a3 3 0 0 1-3-3Z"/></svg>',
 };
 
 /* ---------- data ---------- */
@@ -202,6 +204,7 @@ function parseEntries(entries) {
 function renderAll() {
   renderGradesHome();
   renderVideos();
+  renderTikTok();
   renderFeed();
   renderFilters();
   renderLib();
@@ -226,7 +229,6 @@ function renderGradesHome() {
 
 function renderVideos() {
   const v = DATA.videos || [];
-  $('#vidCount').textContent = v.length ? AR_NUM(v.length) + ' فيديو' : '';
   $('#homeVideos').innerHTML = v.slice(0, 6).map(x => `
     <a class="vcard" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
       <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
@@ -243,6 +245,60 @@ function renderVideos() {
         <div class="card-meta"><span class="tag">${esc(fmtDate(x.d))}</span></div>
       </div>
     </a>`).join('');
+  setVidSource(state.vid);
+}
+
+function ttCard(x) {
+  const url = TIKTOK + '/video/' + x.id;
+  return `<a class="ttcard" href="${url}" data-ttid="${esc(x.id)}" target="_blank" rel="noopener">
+      <div class="ttthumb"><img loading="lazy" src="${esc(x.c)}" alt="">
+        <span class="ttbadge">${ICO.tt || ''}تيك توك</span>
+        <span class="ttplay"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></span></div>
+      <h3>${esc(x.t)}</h3>
+    </a>`;
+}
+
+function renderTikTok() {
+  const t = DATA.tiktok || [];
+  const home = $('#homeTikTok'), all = $('#ttList');
+  if (!t.length) { if (home) home.innerHTML = ''; if (all) all.innerHTML = ''; return; }
+  home.innerHTML = t.slice(0, 6).map(ttCard).join('');
+  all.innerHTML = t.map(ttCard).join('');
+}
+
+function setVidSource(src) {
+  state.vid = src;
+  $$('#srcChips .chip').forEach(b => b.classList.toggle('on', b.dataset.src === src));
+  const isYt = src === 'yt';
+  $('#vidList').hidden = !isYt;
+  $('#ttList').hidden = isYt;
+  const n = isYt ? (DATA.videos || []).length : (DATA.tiktok || []).length;
+  $('#vidCount').textContent = n ? AR_NUM(n) + ' فيديو' : '';
+  $('#vidLead').textContent = isYt
+    ? 'شرح وحلول على قناة الأستاذ السيد الأعرج على يوتيوب.'
+    : 'مقاطع قصيرة من حساب الأستاذ السيد الأعرج على تيك توك.';
+  const a = $('#vidAll');
+  a.href = isYt ? CHANNEL : TIKTOK;
+  a.textContent = isYt ? 'افتح القناة على يوتيوب' : 'افتح الحساب على تيك توك';
+}
+
+function openTT(id) {
+  const m = $('#ttModal'), f = $('#ttFrame');
+  if (!m || !id) return false;
+  f.innerHTML = '<iframe src="https://www.tiktok.com/embed/v2/' + encodeURIComponent(id) +
+    '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="فيديو تيك توك"></iframe>';
+  $('#ttOpen').href = TIKTOK + '/video/' + id;
+  m.hidden = false;
+  document.body.style.overflow = 'hidden';
+  return true;
+}
+
+function closeTT() {
+  const m = $('#ttModal');
+  if (!m) return;
+  m.hidden = true;
+  $('#ttFrame').innerHTML = '';
+  document.body.style.overflow = '';
 }
 
 function renderFeed() {
@@ -388,6 +444,7 @@ function initNav() {
   $$('.tab').forEach(b => b.addEventListener('click', () => go(b.dataset.tab)));
   $$('[data-goto]').forEach(b => b.addEventListener('click', () => {
     if (b.dataset.kind) { state.kind = b.dataset.kind; state.grade = ''; state.q = ''; $('#libSearch').value = ''; renderFilters(); }
+    if (b.dataset.tt) setVidSource('tt');
     go(b.dataset.goto);
   }));
   const homeGo = e => {
@@ -762,6 +819,26 @@ function initPhoto() {
   });
 }
 
+function initTikTok() {
+  const chips = $('#srcChips');
+  if (chips) chips.addEventListener('click', e => {
+    const b = e.target.closest('.chip');
+    if (b) setVidSource(b.dataset.src);
+  });
+  document.addEventListener('click', e => {
+    const card = e.target.closest('.ttcard');
+    if (card) {
+      const id = card.dataset.ttid;
+      if (id && openTT(id)) e.preventDefault();
+    }
+  });
+  const close = $('#ttClose');
+  if (close) close.addEventListener('click', closeTT);
+  const modal = $('#ttModal');
+  if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeTT(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTT(); });
+}
+
 function initSW() {
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -771,7 +848,7 @@ function initSW() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initNav(); initWelcome(); initAssist(); initInstall(); initOnline(); initPhoto(); initSW();
+  initNav(); initWelcome(); initAssist(); initInstall(); initOnline(); initPhoto(); initTikTok(); initSW();
   loadData().then(() => {
     const p = new URLSearchParams(location.search).get('tab');
     if (p && document.getElementById('view-' + p)) go(p);

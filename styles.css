@@ -276,3 +276,24 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .assist-form{display:flex;gap:8px;padding:9px 12px 12px}
 .assist-form input{flex:1;min-width:0;border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 11px;font-size:12.5px;font-family:inherit;color:var(--ink)}
 .assist-form button{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:0 14px;font-size:12px;font-family:inherit;cursor:pointer}
+
+/* ---------- تيك توك ---------- */
+.ttgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:4px 0 14px}
+.ttcard{display:block;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);position:relative;text-decoration:none;color:inherit}
+.ttcard .ttthumb{position:relative;width:100%;aspect-ratio:3/4;background:#0d2a1e}
+.ttcard .ttthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ttcard .ttplay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.ttcard .ttplay span{width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.ttcard .ttplay svg{width:18px;height:18px;fill:#fff;margin-inline-start:2px}
+.ttcard .ttbadge{position:absolute;top:8px;inset-inline-start:8px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;padding:3px 7px;border-radius:999px;display:flex;align-items:center;gap:4px}
+.ttcard h3{margin:8px 9px 10px;font-size:12px;font-weight:700;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hscroll .ttcard{flex:0 0 142px;scroll-snap-align:start}
+.hscroll .ttcard h3{font-size:11px}
+.tt-modal{position:fixed;inset:0;z-index:80;background:rgba(8,26,19,.72);display:flex;align-items:center;justify-content:center;padding:14px}
+.tt-sheet{background:#fff;border-radius:20px;width:100%;max-width:380px;max-height:92vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.tt-sheet-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+.tt-sheet-head strong{font-size:13px}
+.tt-x{border:0;background:#f1f3f2;width:28px;height:28px;border-radius:50%;font-size:13px;cursor:pointer;color:var(--ink);font-family:inherit}
+.tt-frame{background:#000;aspect-ratio:9/16;max-height:66vh}
+.tt-frame iframe{width:100%;height:100%;border:0;display:block}
+.tt-sheet .wide-btn{margin:10px 14px 14px;width:calc(100% - 28px)}

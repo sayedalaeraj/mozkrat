@@ -150,6 +150,9 @@
     <div class="section-head"><h2>أحدث الفيديوهات</h2><button class="link-btn" data-goto="vid">الكل</button></div>
     <div class="hscroll" id="homeVideos"></div>
 
+    <div class="section-head"><h2>تيك توك</h2><button class="link-btn" data-goto="vid" data-tt="1">الكل</button></div>
+    <div class="hscroll" id="homeTikTok"></div>
+
     <div class="section-head"><h2>أحدث الإضافات</h2><button class="link-btn" data-goto="lib">المكتبة</button></div>
     <div class="list" id="homeFeed"></div>
 
@@ -185,9 +188,14 @@
   <!-- ================= الفيديوهات ================= -->
   <section class="view" id="view-vid">
     <div class="lib-head"><h1>فيديوهات الشرح</h1><span class="count" id="vidCount"></span></div>
-    <p class="lead">شرح وحلول على قناة الأستاذ السيد الأعرج على يوتيوب.</p>
+    <div class="chips" id="srcChips">
+      <button class="chip on" data-src="yt">يوتيوب</button>
+      <button class="chip" data-src="tt">تيك توك</button>
+    </div>
+    <p class="lead" id="vidLead">شرح وحلول على قناة الأستاذ السيد الأعرج على يوتيوب.</p>
     <div class="list vlist" id="vidList"></div>
-    <a class="wide-btn" id="ytAll" href="https://www.youtube.com/@mathematicsexplanation" target="_blank" rel="noopener">افتح القناة على يوتيوب</a>
+    <div class="ttgrid" id="ttList" hidden></div>
+    <a class="wide-btn" id="vidAll" href="https://www.youtube.com/@mathematicsexplanation" target="_blank" rel="noopener">افتح القناة على يوتيوب</a>
   </section>
 
   <!-- ================= تواصل ================= -->
@@ -327,6 +335,14 @@
   <div class="sheet-grab" aria-hidden="true"></div>
   <button class="sheet-close" id="sheetClose" aria-label="إغلاق">×</button>
   <div id="sheetBody"></div>
+</div>
+
+<div class="tt-modal" id="ttModal" hidden>
+  <div class="tt-sheet" role="dialog" aria-modal="true" aria-label="فيديو تيك توك">
+    <div class="tt-sheet-head"><strong>تيك توك</strong><button class="tt-x" id="ttClose" aria-label="إغلاق">✕</button></div>
+    <div class="tt-frame" id="ttFrame"></div>
+    <a class="wide-btn" id="ttOpen" href="https://www.tiktok.com/@sayed11yasser" target="_blank" rel="noopener">افتح في تيك توك</a>
+  </div>
 </div>
 
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
