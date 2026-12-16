@@ -73,24 +73,34 @@ function toGroups(items) {
   return arr;
 }
 
-const FRESH_MS = 6 * 60 * 60 * 1000; /* البيانات تعتبر حديثة 6 ساعات */
+const REFRESH_MS = 10 * 60 * 1000; /* كل 10 دقايق */
+let lastSig = '';
 
-function dataAge(d) {
-  const t = d && (d.builtAt || d.built);
-  const ms = t ? Date.parse(t) : NaN;
-  return isNaN(ms) ? Infinity : (Date.now() - ms);
+function sigOf(d) {
+  try { return JSON.stringify([d.items || [], d.articles || [], d.videos || [], d.tiktok || []]); }
+  catch (e) { return ''; }
 }
 
+/* بيجيب data.json من الشبكة ويطبّقه لو فيه جديد. بيرجع true لو فيه تغيير */
 async function fetchData() {
   try {
     const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return false;
     const d = await r.json();
     if (!d || !Array.isArray(d.items)) return false;
+    const sig = sigOf(d);
+    if (sig && sig === lastSig) return false;
+    lastSig = sig;
     applyData(d);
     try { localStorage.setItem('mt_data', JSON.stringify(d)); } catch (e) { }
     return true;
   } catch (e) { return false; }
+}
+
+async function refreshData() {
+  const changed = await fetchData();
+  if (changed) renderAll();
+  return changed;
 }
 
 async function loadData() {
@@ -99,16 +109,18 @@ async function loadData() {
     const c = localStorage.getItem('mt_data');
     if (c) cached = JSON.parse(c);
   } catch (e) { }
-  if (cached) applyData(cached);
-  /* لو مفيش نسخة محفوظة أو أقدم من 6 ساعات: نجيب من الشبكة الأول قبل العرض */
-  if (!cached || dataAge(cached) > FRESH_MS) {
-    await fetchData();
-    renderAll();
-    return;
-  }
-  renderAll();
-  /* النسخة حديثة: نعرض فورًا ونجيب أحدث في الخلفية */
-  fetchData().then(ok => { if (ok) renderAll(); });
+  if (cached) { lastSig = sigOf(cached); applyData(cached); }
+  renderAll();          /* نعرض المحفوظ فورًا (يشتغل أوفلاين) */
+  await refreshData();  /* وبعدها نجيب الأحدث من الشبكة */
+}
+
+function startAutoRefresh() {
+  setInterval(() => {
+    if (document.visibilityState === 'visible') refreshData();
+  }, REFRESH_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') refreshData();
+  });
 }
 
 function applyData(d) {
@@ -119,6 +131,9 @@ function applyData(d) {
     tiktok: Array.isArray(d.tiktok) ? d.tiktok : [],
     built: d.built || '',
   };
+  const byDate = (a, b) => (b.d || '').localeCompare(a.d || '');
+  DATA.items = DATA.items.slice().sort(byDate);
+  DATA.articles = DATA.articles.slice().sort(byDate);
   GROUPS = toGroups(DATA.items);
 }
 
@@ -893,5 +908,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const p = new URLSearchParams(location.search).get('tab');
     if (p && document.getElementById('view-' + p)) go(p);
     if (navigator.onLine) refreshFromBlog();
+    startAutoRefresh();
   });
 });

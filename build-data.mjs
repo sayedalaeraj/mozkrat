@@ -87,6 +87,7 @@ async function getJSON(url, tries = 3) {
       const r = await fetch(url, { headers: { 'user-agent': 'mozkrat-bot/1.0' } });
       if (r.ok) return await r.json();
       console.error('HTTP', r.status, url);
+      if (r.status === 429) await new Promise(r => setTimeout(r, 15000 * (i + 1)));
     } catch (e) { console.error('fetch failed', url, e.message); }
     await new Promise(r => setTimeout(r, 2000 * (i + 1)));
   }
@@ -99,6 +100,7 @@ async function getText(url, tries = 3) {
       const r = await fetch(url, { headers: { 'user-agent': 'mozkrat-bot/1.0' } });
       if (r.ok) return await r.text();
       console.error('HTTP', r.status, url);
+      if (r.status === 429) await new Promise(r => setTimeout(r, 15000 * (i + 1)));
     } catch (e) { console.error('fetch failed', url, e.message); }
     await new Promise(r => setTimeout(r, 2000 * (i + 1)));
   }
@@ -132,6 +134,7 @@ for (let start = 1, page = 0; page < 4; page++, start += 150) {
   const e = (feed && feed.feed && feed.feed.entry) || [];
   entries = entries.concat(e);
   if (e.length < 150) break;
+  await new Promise(r => setTimeout(r, 800));
 }
 const parsed = entries.length ? parseEntries(entries) : null;
 if (!parsed || parsed.items.length < 5) {
@@ -158,9 +161,15 @@ const articles = (parsed ? parsed.articles : (old.articles || []))
 
 const videos = (rssVideos.length ? rssVideos : (old.videos || [])).slice(0, 15);
 
+/* لو المحتوى نفسه ما اتغيرش، بنسيب تاريخ آخر تحديث زي ما هو
+   عشان الملف ما يتغيرش ويتعمل كوميت كل 6 ساعات من غير داعي */
+const sig = d => JSON.stringify([d.items, d.articles, d.videos, d.tiktok]);
+const newBody = { items, articles, videos, tiktok: old.tiktok || [] };
+const unchanged = old.items && sig({ ...old, ...newBody }) === sig(old);
+
 const data = {
-  built: new Date().toISOString().slice(0, 10),
-  builtAt: new Date().toISOString(),
+  built: unchanged && old.built ? old.built : new Date().toISOString().slice(0, 10),
+  builtAt: unchanged && old.builtAt ? old.builtAt : new Date().toISOString(),
   sources: { blog: !!parsed, youtube: rssVideos.length > 0 },
   site: SITE,
   channel: 'https://www.youtube.com/@mathematicsexplanation',
@@ -169,7 +178,7 @@ const data = {
 };
 
 await writeFile(OUT, JSON.stringify(data, null, 0) + '\n', 'utf8');
-console.log(JSON.stringify({
+console.log(JSON.stringify({ unchanged, 
   items: items.length, articles: articles.length, videos: videos.length,
   tiktok: data.tiktok.length, builtAt: data.builtAt, sources: data.sources,
 }));
