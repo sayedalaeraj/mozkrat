@@ -94,6 +94,7 @@ function applyData(d) {
     items: Array.isArray(d.items) ? d.items : [],
     articles: Array.isArray(d.articles) ? d.articles : [],
     videos: Array.isArray(d.videos) ? d.videos : [],
+    tiktok: Array.isArray(d.tiktok) ? d.tiktok : [],
     built: d.built || '',
   };
   GROUPS = toGroups(DATA.items);
@@ -260,10 +261,10 @@ function ttCard(x) {
 
 function renderTikTok() {
   const t = DATA.tiktok || [];
+  if (!t.length) return;
   const home = $('#homeTikTok'), all = $('#ttList');
-  if (!t.length) { if (home) home.innerHTML = ''; if (all) all.innerHTML = ''; return; }
-  home.innerHTML = t.slice(0, 6).map(ttCard).join('');
-  all.innerHTML = t.map(ttCard).join('');
+  if (home) home.innerHTML = t.slice(0, 6).map(ttCard).join('');
+  if (all) all.innerHTML = t.map(ttCard).join('');
 }
 
 function setVidSource(src) {
@@ -280,25 +281,6 @@ function setVidSource(src) {
   const a = $('#vidAll');
   a.href = isYt ? CHANNEL : TIKTOK;
   a.textContent = isYt ? 'افتح القناة على يوتيوب' : 'افتح الحساب على تيك توك';
-}
-
-function openTT(id) {
-  const m = $('#ttModal'), f = $('#ttFrame');
-  if (!m || !id) return false;
-  f.innerHTML = '<iframe src="https://www.tiktok.com/embed/v2/' + encodeURIComponent(id) +
-    '" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen loading="lazy" title="فيديو تيك توك"></iframe>';
-  $('#ttOpen').href = TIKTOK + '/video/' + id;
-  m.hidden = false;
-  document.body.style.overflow = 'hidden';
-  return true;
-}
-
-function closeTT() {
-  const m = $('#ttModal');
-  if (!m) return;
-  m.hidden = true;
-  $('#ttFrame').innerHTML = '';
-  document.body.style.overflow = '';
 }
 
 function renderFeed() {
@@ -825,18 +807,6 @@ function initTikTok() {
     const b = e.target.closest('.chip');
     if (b) setVidSource(b.dataset.src);
   });
-  document.addEventListener('click', e => {
-    const card = e.target.closest('.ttcard');
-    if (card) {
-      const id = card.dataset.ttid;
-      if (id && openTT(id)) e.preventDefault();
-    }
-  });
-  const close = $('#ttClose');
-  if (close) close.addEventListener('click', closeTT);
-  const modal = $('#ttModal');
-  if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeTT(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTT(); });
 }
 
 function initSW() {
