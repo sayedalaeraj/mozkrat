@@ -203,15 +203,16 @@ function parseEntries(entries) {
 
 /* ---------- rendering ---------- */
 function renderAll() {
-  renderGradesHome();
-  renderVideos();
-  renderTikTok();
-  renderFeed();
-  renderFilters();
-  renderLib();
-  $('#verNum').textContent = VERSION;
+  const safe = fn => { try { fn(); } catch (e) { console.warn('render failed:', e && e.message); } };
+  safe(renderGradesHome);
+  safe(renderVideos);
+  safe(renderTikTok);
+  safe(renderFeed);
+  safe(renderFilters);
+  safe(renderLib);
+  const ver = $('#verNum'); if (ver) ver.textContent = VERSION;
   const b = DATA.built ? fmtDate(DATA.built) + ' ' + (DATA.built.slice(0, 4)) : '';
-  $('#builtOn').textContent = b ? 'آخر تحديث ' + b : '';
+  const bo = $('#builtOn'); if (bo) bo.textContent = b ? 'آخر تحديث ' + b : '';
 }
 
 function renderGradesHome() {
@@ -230,14 +231,16 @@ function renderGradesHome() {
 
 function renderVideos() {
   const v = DATA.videos || [];
-  $('#homeVideos').innerHTML = v.slice(0, 6).map(x => `
+  const hv = $('#homeVideos');
+  if (hv) hv.innerHTML = v.slice(0, 6).map(x => `
     <a class="vcard" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
       <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
         <span class="play">${ICO.play}</span></div>
       <h3>${esc(x.t)}</h3>
       <p class="vdate">${esc(fmtDate(x.d))}</p>
     </a>`).join('');
-  $('#vidList').innerHTML = v.map(x => `
+  const vlist = $('#vidList');
+  if (vlist) vlist.innerHTML = v.map(x => `
     <a class="card" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
       <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
         <span class="play">${ICO.play}</span></div>
@@ -271,11 +274,12 @@ function setVidSource(src) {
   state.vid = src;
   $$('#srcChips .chip').forEach(b => b.classList.toggle('on', b.dataset.src === src));
   const isYt = src === 'yt';
-  $('#vidList').hidden = !isYt;
-  $('#ttList').hidden = isYt;
+  const vl = $('#vidList'), tl = $('#ttList'), cnt = $('#vidCount'), lead = $('#vidLead');
+  if (vl) vl.hidden = !isYt;
+  if (tl) tl.hidden = isYt;
   const n = isYt ? (DATA.videos || []).length : (DATA.tiktok || []).length;
-  $('#vidCount').textContent = n ? AR_NUM(n) + ' فيديو' : '';
-  $('#vidLead').textContent = isYt
+  if (cnt) cnt.textContent = n ? AR_NUM(n) + ' فيديو' : '';
+  if (lead) lead.textContent = isYt
     ? 'شرح وحلول على قناة الأستاذ السيد الأعرج على يوتيوب.'
     : 'مقاطع قصيرة من حساب الأستاذ السيد الأعرج على تيك توك.';
   const a = $('#vidAll');
@@ -820,7 +824,9 @@ function initSW() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  initNav(); initWelcome(); initAssist(); initInstall(); initOnline(); initPhoto(); initTikTok(); initSW();
+  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initSW'].forEach(fn => {
+    try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
+  });
   loadData().then(() => {
     const p = new URLSearchParams(location.search).get('tab');
     if (p && document.getElementById('view-' + p)) go(p);
