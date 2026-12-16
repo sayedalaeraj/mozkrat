@@ -218,6 +218,19 @@ function startAutoRefresh() {
   window.addEventListener('online', () => refreshAll());
 }
 
+function applyData(d) {
+  DATA = {
+    items: Array.isArray(d.items) ? d.items : [],
+    articles: Array.isArray(d.articles) ? d.articles : [],
+    videos: Array.isArray(d.videos) ? d.videos : [],
+    tiktok: Array.isArray(d.tiktok) ? d.tiktok : [],
+    built: d.built || '',
+  };
+  DATA.items = DATA.items.slice().sort(byDate);
+  DATA.articles = DATA.articles.slice().sort(byDate);
+  GROUPS = toGroups(DATA.items);
+}
+
 /* live refresh from the blog feed (JSONP — works without CORS) */
 function refreshFromBlog() {
   return new Promise(resolve => {
