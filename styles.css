@@ -326,3 +326,10 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .secbar-item.on{background:var(--brand);border-color:var(--brand);color:#fff}
 [data-theme="dark"] .secbar-item{background:var(--card);border-color:var(--line);color:var(--ink)}
 [data-theme="dark"] .secbar-item.on{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
+
+/* ---------- صفحة تفاصيل المادة ---------- */
+.item-title{margin:6px 0 10px;font-size:20px;line-height:1.65;font-weight:700;color:var(--ink)}
+.item-sec{margin:16px 0 6px;font-size:15px;font-weight:700;color:var(--ink)}
+.item-cta{margin:18px 0 6px}
+.item-cta .btn{display:block;text-align:center;line-height:1.6}
+.item-back{display:inline-flex;align-items:center;gap:6px}

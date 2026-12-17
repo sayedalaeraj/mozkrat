@@ -483,23 +483,57 @@ function fileUrl(f) {
   return f.url ? f.url : 'https://drive.google.com/file/d/' + f.fid + '/view';
 }
 
-/* الضغط على المادة بيفتح الملف على طول.
-   لو المادة فيها أكتر من ملف، بنعرض قائمة الملفات عشان يختار. */
+/* الضغط على المادة بيفتح صفحة تفاصيل كاملة جوه التطبيق */
 function openItem(g) {
   if (!g) return;
-  if (g.files && g.files.length === 1) {
-    window.open(fileUrl(g.files[0]), '_blank', 'noopener');
-    return;
-  }
-  if (g.files && g.files.length > 1) { openSheet(g); return; }
-  if (g.p) { window.open(g.p, '_blank', 'noopener'); return; }
-  openSheet(g);
+  state.prevTab = (state.tab === 'item' ? 'lib' : state.tab) || 'home';
+  renderItem(g);
+  go('item');
+}
+
+function renderItem(g) {
+  const n = g.files ? g.files.length : 0;
+  const bits = [];
+  if (n) bits.push(n === 1 ? 'ملف PDF' : AR_NUM(n) + ' ملفات PDF');
+  const pages = n === 1 && g.files[0].pages ? g.files[0].pages : 0;
+  if (pages) bits.push(AR_NUM(pages) + ' صفحة');
+  if (g.d) bits.push(fmtDate(g.d));
+
+  const labs = Array.from(new Set((g.files || []).map(f => (f.lab || '').trim()).filter(Boolean)));
+
+  const tags = [
+    g.g ? `<span class="tag grade">${esc(g.g)}</span>` : '',
+    g.k ? `<span class="tag kind">${esc(g.k)}</span>` : '',
+    g.term ? `<span class="tag">${esc(g.term)}</span>` : '',
+    g.d ? `<span class="tag">${esc(fmtDate(g.d))}</span>` : '',
+  ].join('');
+
+  const files = (g.files || []).map(f => `
+    <a class="file-btn" href="${esc(fileUrl(f))}" target="_blank" rel="noopener">
+      <span class="fi">${ICO.open}</span>
+      <span><strong>${esc(f.lab || 'ملف PDF')}</strong>
+      <small>${f.url ? 'تحميل من موقع الوزارة' : 'فتح في جوجل درايف'}${f.pages ? ' · ' + AR_NUM(f.pages) + ' صفحات' : ''} · اضغط لفتح الملف</small></span>
+    </a>`).join('');
+
+  $('#itemBody').innerHTML = `
+    <h1 class="item-title">${esc(g.t)}</h1>
+    <div class="tags">${tags}</div>
+    ${bits.length ? `<p class="lead">${esc(bits.join(' · '))}</p>` : ''}
+    ${labs.length ? `<p class="lead">${labs.map(esc).join('<br>')}</p>` : ''}
+    ${n ? `<h2 class="item-sec">الملفات (${AR_NUM(n)})</h2><div class="file-list">${files}</div>` : ''}
+    <div class="item-cta">
+      ${g.p
+        ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">لاستكمال القراءة والتحميل — اقرأ الباقي على الموقع</a>`
+        : `<p class="lead">مفيش صفحة على الموقع — حمّل الملف من القائمة</p>`}
+    </div>`;
+  const back = $('#itemBack');
+  if (back) back.onclick = () => go(state.prevTab || 'lib');
 }
 
 function bindCards(root) {
   $$('.card', root).forEach(el => el.addEventListener('click', () => {
     const g = GROUPS.find(x => x.key === el.dataset.key);
-    if (g) openSheet(g);
+    if (g) openItem(g);
   }));
 }
 
