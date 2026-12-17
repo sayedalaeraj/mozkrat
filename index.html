@@ -33,7 +33,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="icon" href="icon-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=51">
+<link rel="stylesheet" href="styles.css?v=52">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -397,7 +397,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
 
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
-<script src="app.js?v=51"></script>
+<script src="app.js?v=52"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
@@ -405,8 +405,9 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
     try {
       await OneSignal.init({
         appId: '1f1461fb-92dc-47aa-8cd0-6effa014e30c',
-        serviceWorkerPath: 'sw.js',
-        serviceWorkerParam: { scope: '/' },
+        serviceWorkerPath: 'onesignal/OneSignalSDKWorker.js',
+        serviceWorkerParam: { scope: '/mozkrat/onesignal/' },
+        allowLocalhostAsSecureOrigin: false,
         notifyButton: { enable: false }
       });
       window.__OS = OneSignal;

@@ -1354,8 +1354,8 @@ function updateNotifUI() {
     if (!hasNotif) {
       st.textContent = inAppBrowser()
         ? 'التطبيق مفتوح جوه متصفح تطبيق تاني — افتحه في كروم عشان تشغّل الإشعارات'
-        : 'المتصفح ده مش بيدعم الإشعارات — جرّب كروم';
-      if (chromeBtn && inAppBrowser()) chromeBtn.hidden = false;
+        : 'المتصفح ده مش بيدعم الإشعارات (كود A) — افتح اللينك في كروم';
+      if (chromeBtn) chromeBtn.hidden = false;
     }
     else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') st.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح';
     else st.textContent = on ? 'مفعّلة — هيوصلك تنبيه بأي جديد' : 'اضغط للتفعيل — خبر أو فيديو أو منشور جديد';
@@ -1410,10 +1410,10 @@ function initNotif() {
   const b = $('#notifBtn');
   if (b) b.addEventListener('click', async () => {
     /* لو OneSignal جاهز: اشتراك push حقيقي بيوصل والتطبيق مقفول */
-    const os = await waitForOS(6000);
+    const os = await waitForOS(8000);
     if (!('Notification' in window) && !os) {
       const inApp = inAppBrowser();
-      gaEvent('notif_unsupported', { reason: inApp ? 'inapp' : 'unsupported' });
+      gaEvent('notif_unsupported', { reason: inApp ? 'inapp' : 'unsupported', ua: navigator.userAgent.slice(0, 90) });
       updateNotifUI();
       if (!inApp) toast('المتصفح ده مش بيدعم الإشعارات — جرّب كروم');
       return;
@@ -1422,12 +1422,22 @@ function initNotif() {
       try {
         await os.Notifications.requestPermission();
         await os.User.PushSubscription.optIn();
+        const subId = os.User.PushSubscription.id || '';
+        if (!subId) throw new Error('no subscription id');
         notifSet(true);
         updateNotifUI();
         gaEvent('notif_subscribe', { method: 'onesignal' });
         toast('تم تفعيل الإشعارات');
         return;
-      } catch (e) { console.warn('onesignal subscribe failed', e); }
+      } catch (e) {
+        console.warn('onesignal subscribe failed', e);
+        gaEvent('notif_error', { reason: String((e && e.message) || e).slice(0, 90), perm: (typeof Notification !== 'undefined' ? Notification.permission : 'n/a') });
+        const st = $('#notifState');
+        if (st) st.textContent = 'الإشعارات مش راضية تتفعّل هنا — افتح اللينك في كروم وجرّب تاني';
+        const cb = $('#openChromeBtn'); if (cb) cb.hidden = false;
+        toast('مش قدرنا نفعّل الإشعارات — جرّب من كروم');
+        return;
+      }
     }
     if (Notification.permission === 'denied') { toast('الإشعارات مرفوضة — فعّلها من إعدادات المتصفح'); return; }
     if (notifEnabled()) { notifSet(false); updateNotifUI(); toast('الإشعارات اتقفلت'); return; }
