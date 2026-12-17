@@ -368,7 +368,7 @@ function renderAll() {
   safe(renderGradesHome);
   safe(renderVideos);
   safe(renderTikTok);
-  safe(renderFeed);
+  safe(renderHomeSections);
   safe(renderFilters);
   safe(renderLib);
   const ver = $('#verNum'); if (ver) ver.textContent = VERSION;
@@ -493,6 +493,78 @@ function renderFeed() {
     t: a.t, g: a.g, k: a.k, d: a.d, post: true, files: [], p: a.u, key: a.u
   }, true)).join('') : '<div class="empty">لسه مفيش محتوى محمّل. اتصل بالإنترنت مرة واحدة.</div>';
   bindCards($('#homeFeed'));
+}
+
+const HOME_SECTIONS = ['المذكرات والملازم', 'نماذج امتحانات', 'حل الكتب', 'تقييمات وزارية', 'ملازم', 'كتب الوزارة', 'مقالات تعليمية'];
+
+function renderHomeSections() {
+  const box = $('#homeSections');
+  if (!box) return;
+  const blocks = [];
+
+  const sectionHTML = (title, cards, allAttr, n) => `
+    <div class="section-head">
+      <h2>${esc(title)}</h2>
+      <button class="link-btn" ${allAttr}>شوف الكل (${AR_NUM(n)})</button>
+    </div>
+    <div class="list">${cards}</div>`;
+
+  for (const k of HOME_SECTIONS) {
+    const gs = GROUPS.filter(g => g.k === k);
+    if (!gs.length) continue;
+    const cards = gs.slice(0, 4).map(g => cardHTML(g, false)).join('');
+    blocks.push(sectionHTML(k, cards, `data-home-kind="${esc(k)}"`, gs.length));
+  }
+
+  const rev = GROUPS.filter(g => g.rev);
+  if (rev.length) {
+    blocks.push(sectionHTML('مراجعات', rev.slice(0, 4).map(g => cardHTML(g, false)).join(''), 'data-home-rev="1"', rev.length));
+  }
+
+  const vids = DATA.videos || [];
+  if (vids.length) {
+    const cards = vids.slice(0, 4).map(x => `
+      <a class="card" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
+        <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
+          <span class="play">${ICO.play}</span></div>
+        <div class="card-body"><p class="card-title">${esc(x.t)}</p>
+        <div class="card-meta"><span class="tag">${esc(fmtDate(x.d))}</span></div></div>
+      </a>`).join('');
+    blocks.push(sectionHTML('الفيديوهات', cards, 'data-home-vid="1"', vids.length));
+  }
+
+  const tgs = DATA.tg || [];
+  if (tgs.length) {
+    const cards = tgs.slice().reverse().slice(0, 4).map(p => `
+      <button class="card" data-tgid="${esc(p.id)}">
+        ${p.img ? `<span class="tgthumb"><img loading="lazy" src="${esc(p.img)}" alt=""></span>` : ''}
+        <span class="card-body"><span class="card-title">${esc((p.x || '').split('\n')[0].slice(0, 110) || 'منشور على تليجرام')}</span>
+        <span class="card-meta"><span class="tag kind">تليجرام</span>${p.d ? `<span class="tag">${esc(fmtDate(p.d))}</span>` : ''}</span></span>
+      </button>`).join('');
+    blocks.push(sectionHTML('تليجرام', cards, 'data-home-tg="1"', tgs.length));
+  }
+
+  box.innerHTML = blocks.join('');
+  bindCards(box);
+  $$('[data-tgid]', box).forEach(el => el.addEventListener('click', () => {
+    const p = (DATA.tg || []).find(x => x.id === el.dataset.tgid);
+    if (p) openTg(p);
+  }));
+  $$('[data-home-kind]', box).forEach(b => b.addEventListener('click', () => {
+    state.kind = b.dataset.homeKind; state.rev = false; state.grade = ''; state.q = '';
+    const ls = $('#libSearch'); if (ls) ls.value = '';
+    renderFilters(); go('lib');
+  }));
+  const rv = $('[data-home-rev]', box);
+  if (rv) rv.addEventListener('click', () => {
+    state.rev = true; state.kind = ''; state.grade = ''; state.q = '';
+    const ls = $('#libSearch'); if (ls) ls.value = '';
+    renderFilters(); go('lib');
+  });
+  const vd = $('[data-home-vid]', box);
+  if (vd) vd.addEventListener('click', () => { setVidSource('yt'); go('vid'); });
+  const tg = $('[data-home-tg]', box);
+  if (tg) tg.addEventListener('click', () => { setVidSource('tg'); go('vid'); });
 }
 
 function renderFilters() {
