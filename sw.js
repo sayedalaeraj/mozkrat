@@ -1,5 +1,5 @@
 /* مذكرة التفوق — service worker */
-const CACHE = 'mozkrat-v32';
+const CACHE = 'mozkrat-v33';
 const SHELL = [
   './',
   'index.html',

@@ -469,14 +469,20 @@ function cardHTML(g, feed) {
   if (g.k) meta.push(`<span class="tag kind">${esc(g.k)}</span>`);
   if (isPdf) meta.push(`<span class="tag">${n > 1 ? AR_NUM(n) + ' ملفات PDF' : 'PDF'}</span>`);
   else meta.push(`<span class="tag">مقال على الموقع</span>`);
-  return `<button class="card" data-key="${esc(g.key)}">
-    <span class="card-ico ${isPdf ? '' : 'post'}">${isPdf ? ICO.pdf : ICO.post}</span>
+  /* كارت الملف بقى لينك مباشر: الضغط بيفتح الملف على طول.
+     الكارت اللي فيه أكتر من ملف بيفضل زرار بيفتح قائمة الملفات. */
+  const single = isPdf && n === 1;
+  const href = single ? fileUrl(g.files[0]) : (!isPdf && g.p ? g.p : '');
+  const inner = `<span class="card-ico ${isPdf ? '' : 'post'}">${isPdf ? ICO.pdf : ICO.post}</span>
     <span class="card-body">
       <span class="card-title">${esc(g.t)}</span>
       <span class="card-meta">${meta.join('')}</span>
       ${feed && g.d ? `<span class="card-ex">${esc(fmtDate(g.d))}</span>` : ''}
-    </span>
-  </button>`;
+    </span>`;
+  if (href) {
+    return `<a class="card" href="${esc(href)}" target="_blank" rel="noopener" data-key="${esc(g.key)}">${inner}</a>`;
+  }
+  return `<button class="card" data-key="${esc(g.key)}">${inner}</button>`;
 }
 
 function fileUrl(f) {
@@ -497,10 +503,14 @@ function openItem(g) {
 }
 
 function bindCards(root) {
-  $$('.card', root).forEach(el => el.addEventListener('click', () => {
-    const g = GROUPS.find(x => x.key === el.dataset.key);
-    if (g) openItem(g);
-  }));
+  $$('.card', root).forEach(el => {
+    /* اللينكات بتفتح الملف بنفسها — بنتدخل بس في الكروت اللي فيها أكتر من ملف */
+    if (el.tagName === 'A') return;
+    el.addEventListener('click', () => {
+      const g = GROUPS.find(x => x.key === el.dataset.key);
+      if (g) openSheet(g);
+    });
+  });
 }
 
 function renderLib() {
