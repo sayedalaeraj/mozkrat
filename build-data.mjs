@@ -375,19 +375,6 @@ else console.log('tiktok feed: keeping previous copy');
 if (ytFeed) { const w = await writeFeed(YT_FEED, ytFeed, prevYT); console.log('youtube feed: ' + w.videos.length + ' videos'); }
 else console.log('youtube feed: keeping previous copy');
 
-/* في GitHub Actions: نحفظ data.json والخلاصات في نفس الكوميت */
-if (process.env.GITHUB_ACTIONS) {
-  const cwd = new URL('.', import.meta.url).pathname;
-  try {
-    if (execSync('git status --porcelain', { cwd }).toString().trim()) {
-      execSync('git add data.json version.json feeds', { cwd });
-      execSync('git -c user.name="mozkrat-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "تحديث تلقائي للبيانات وخلاصات الفيديوهات"', { cwd });
-      execSync('git push', { cwd });
-      console.log('committed by build script');
-    } else console.log('nothing to commit');
-  } catch (e) { console.error('git skipped: ' + e.message); }
-}
-
 await writeFile(OUT, JSON.stringify(data, null, 0) + '\n', 'utf8');
 
 /* بصمة صغيرة جدًا: التطبيق بيسأل عليها كل ٥ ثواني ويعمل سحب للبيانات بس لو اتغيرت */
@@ -397,3 +384,16 @@ console.log(JSON.stringify({ unchanged,
   items: items.length, articles: articles.length, videos: videos.length,
   tiktok: data.tiktok.length, builtAt: data.builtAt, sources: data.sources,
 }));
+
+/* في GitHub Actions: نحفظ data.json والخلاصات في نفس الكوميت */
+if (process.env.GITHUB_ACTIONS) {
+  const cwd = new URL('.', import.meta.url).pathname;
+  try {
+    if (execSync('git status --porcelain', { cwd }).toString().trim()) {
+      execSync('git add data.json version.json feeds', { cwd });
+      execSync('git -c user.name="mozkrat-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "تحديث تلقائي للبيانات وخلاصات الفيديوهات"', { cwd });
+      execSync('git push origin HEAD:main', { cwd });
+      console.log('committed by build script');
+    } else console.log('nothing to commit');
+  } catch (e) { console.error('git skipped: ' + e.message); }
+}
