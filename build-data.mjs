@@ -2,12 +2,15 @@
    المصادر: فيد مدونة أخبارنا (JSON) + RSS قناة يوتيوب
    يعمل من GitHub Actions كل 6 ساعات، ويمكن تشغيله يدويًا: node build-data.mjs */
 import { readFile, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 
 const SITE = 'https://akhbaronasayed.blogspot.com/';
 const CHANNEL_ID = 'UC1Zn4Q2_3b_af_LYBshjEQg';
 const FEED_PAGE = n => SITE + 'feeds/posts/default?alt=json&max-results=150&start-index=' + n;
+const PAGES_PAGE = n => SITE + 'feeds/pages/default?alt=json&max-results=150&start-index=' + n;
 const RSS = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL_ID;
 const OUT = new URL('./data.json', import.meta.url);
+const VOUT = new URL('./version.json', import.meta.url);
 
 const norm = s => (s || '')
   .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
@@ -146,7 +149,24 @@ for (let start = 1, page = 0; page < 4; page++, start += 150) {
   if (e.length < 150) break;
   await new Promise(r => setTimeout(r, 800));
 }
-const parsed = entries.length ? parseEntries(entries) : null;
+
+/* صفحات بلوجر الثابتة (Pages) مش بتيجي في feeds/posts — بنجيبها من feeds/pages */
+let pageEntries = [];
+for (let start = 1, page = 0; page < 2; page++, start += 150) {
+  const feed = await getJSON(PAGES_PAGE(start));
+  const e = (feed && feed.feed && feed.feed.entry) || [];
+  pageEntries = pageEntries.concat(e);
+  if (e.length < 150) break;
+  await new Promise(r => setTimeout(r, 800));
+}
+console.log('entries: posts=' + entries.length + ' pages=' + pageEntries.length);
+
+const parsedPosts = entries.length ? parseEntries(entries) : null;
+const parsedPages = pageEntries.length ? parseEntries(pageEntries) : null;
+const parsed = (parsedPosts || parsedPages) ? {
+  items: [].concat(parsedPosts ? parsedPosts.items : [], parsedPages ? parsedPages.items : []),
+  articles: [].concat(parsedPosts ? parsedPosts.articles : [], parsedPages ? parsedPages.articles : []),
+} : null;
 if (!parsed || parsed.items.length < 5) {
   console.error('blog feed unusable — keeping previous items');
 }
@@ -188,6 +208,10 @@ const data = {
 };
 
 await writeFile(OUT, JSON.stringify(data, null, 0) + '\n', 'utf8');
+
+/* بصمة صغيرة جدًا: التطبيق بيسأل عليها كل ٥ ثواني ويعمل سحب للبيانات بس لو اتغيرت */
+const fp = createHash('sha1').update(JSON.stringify([items, articles, videos, data.tiktok])).digest('hex').slice(0, 12);
+await writeFile(VOUT, JSON.stringify({ v: fp, t: data.builtAt }) + '\n', 'utf8');
 console.log(JSON.stringify({ unchanged, 
   items: items.length, articles: articles.length, videos: videos.length,
   tiktok: data.tiktok.length, builtAt: data.builtAt, sources: data.sources,

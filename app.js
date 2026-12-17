@@ -74,11 +74,13 @@ function toGroups(items) {
   return arr;
 }
 
-const REFRESH_MS = 60 * 1000;          /* كل دقيقة وهو مفتوح */
+const REFRESH_MS = 60 * 1000;          /* الفيد المباشر كل دقيقة */
+const VERSION_MS = 5000;               /* فحص البصمة كل ٥ ثواني */
 const YT_MS = 5 * 60 * 1000;           /* يوتيوب عبر proxy كل 5 دقايق */
 const YT_BACKOFF = 30 * 60 * 1000;     /* لو الـproxy فشل منحاولش تاني بسرعة */
 const CHANNEL_ID = 'UC1Zn4Q2_3b_af_LYBshjEQg';
 let lastSig = '';
+let currentVer = '';
 let lastYt = 0, ytFailUntil = 0;
 
 const byDate = (a, b) => (b.d || '').localeCompare(a.d || '');
@@ -189,6 +191,31 @@ async function pollYouTube() {
   }
   ytFailUntil = now + YT_BACKOFF;   /* الـproxy مش شغال: نرجع لـdata.json */
   return false;
+}
+
+/* ---------- فحص سريع: بصمة صغيرة كل ٥ ثواني ---------- */
+async function checkVersion() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const j = await r.json();
+    const v = j && j.v ? String(j.v) : '';
+    if (!v) return false;
+    if (!currentVer) { currentVer = v; return false; }
+    if (v === currentVer) return false;
+    currentVer = v;
+    return await fetchData();     /* البصمة اتغيرت: هات البيانات */
+  } catch (e) { return false; }
+}
+
+function startVersionWatch() {
+  const tick = async () => {
+    if (document.hidden) return;
+    if (await checkVersion()) renderAll();
+  };
+  setInterval(tick, VERSION_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+  window.addEventListener('online', () => { tick(); });
 }
 
 /* ---------- التحديث الدوري ---------- */
@@ -1078,5 +1105,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (p && document.getElementById('view-' + p)) go(p);
     if (navigator.onLine) refreshFromBlog();
     startAutoRefresh();
+    startVersionWatch();
   });
 });
