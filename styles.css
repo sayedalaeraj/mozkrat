@@ -334,3 +334,5 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .item-cta .btn{display:block;text-align:center;line-height:1.6}
 .item-back{display:inline-flex;align-items:center;gap:6px}
 .item-ex{margin:2px 0 14px;font-size:14px;line-height:1.95;color:var(--ink-2)}
+.chip.rev.on{background:var(--gold);border-color:var(--gold);color:#4a3a05}
+[data-theme="dark"] .chip.rev.on{background:var(--gold);border-color:var(--gold);color:#20180a}

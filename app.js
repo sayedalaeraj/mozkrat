@@ -13,7 +13,7 @@ const KIND_ORDER = ['كتب الوزارة','مذكرات وملازم','نما�
 
 let DATA = { items: [], articles: [], videos: [], tiktok: [], built: '' };
 let GROUPS = [];
-let state = { tab: 'home', q: '', grade: '', kind: '', vid: 'yt' };
+let state = { tab: 'home', q: '', grade: '', kind: '', vid: 'yt', rev: false };
 let deferredPrompt = null;
 
 const $ = (s, r) => (r || document).querySelector(s);
@@ -59,13 +59,14 @@ function toGroups(items) {
     const key = it.p || it.t;
     let g = map.get(key);
     if (!g) {
-      g = { key, t: it.t, p: it.p || '', g: it.g || '', term: it.term || '', k: it.k || '', d: it.d || '', img: it.img || '', ex: it.ex || '', files: [], post: true };
+      g = { key, t: it.t, p: it.p || '', g: it.g || '', term: it.term || '', k: it.k || '', d: it.d || '', img: it.img || '', ex: it.ex || '', rev: !!it.rev, files: [], post: true };
       map.set(key, g);
     }
     if (!g.g && it.g) g.g = it.g;
     if (!g.k && it.k) g.k = it.k;
     if (!g.term && it.term) g.term = it.term;
     if (!g.ex && it.ex) g.ex = it.ex;
+    if (it.rev) g.rev = true;
     if (it.fid) { g.files.push({ fid: it.fid, lab: it.lab || 'ملف PDF', pages: it.pages || 0 }); g.post = false; }
     if (it.url) { g.files.push({ url: it.url, lab: it.lab || 'ملف PDF', pages: it.pages || 0 }); g.post = false; }
   }
@@ -460,11 +461,15 @@ function renderFilters() {
   const kinds = {};
   GROUPS.forEach(g => { if (g.k) kinds[g.k] = (kinds[g.k] || 0) + 1; });
   const order = KIND_ORDER.filter(k => kinds[k]).concat(Object.keys(kinds).filter(k => KIND_ORDER.indexOf(k) < 0));
+  const revCount = GROUPS.filter(g => g.rev).length;
   $('#kindChips').innerHTML =
     `<button class="chip${state.kind ? '' : ' on'}" data-kind="">الكل</button>` +
+    (revCount ? `<button class="chip rev${state.rev ? ' on' : ''}" data-rev="1">مراجعات ${AR_NUM(revCount)}</button>` : '') +
     order.map(k => `<button class="chip${state.kind === k ? ' on' : ''}" data-kind="${esc(k)}">${esc(k)}</button>`).join('');
   $$('.chip', $('#kindChips')).forEach(b => b.addEventListener('click', () => {
-    state.kind = b.dataset.kind; renderFilters(); renderLib();
+    if (b.dataset.rev) { state.rev = !state.rev; }
+    else { state.kind = b.dataset.kind; state.rev = false; }
+    renderFilters(); renderLib();
   }));
 
   const grades = {};
@@ -483,6 +488,7 @@ function filtered() {
   return GROUPS.filter(g => {
     if (state.grade && g.g !== state.grade) return false;
     if (state.kind && g.k !== state.kind) return false;
+    if (state.rev && !g.rev) return false;
     if (!q) return true;
     const hay = norm(g.t + ' ' + g.g + ' ' + g.k + ' ' + g.term + ' ' + g.files.map(f => f.lab).join(' '));
     return q.split(' ').every(w => hay.indexOf(w) > -1);
@@ -685,6 +691,7 @@ function initNav() {
       const ls = $('#libSearch'); if (ls) ls.value = '';
       renderFilters(); go('lib'); return;
     }
+    if (s === 'rev') { state.rev = true; state.kind = ''; state.grade = ''; state.q = ''; const ls = $('#libSearch'); if (ls) ls.value = ''; renderFilters(); go('lib'); return; }
     if (s === 'tt') { setVidSource('tt'); go('vid'); return; }
     go(s);
   });
@@ -699,7 +706,7 @@ function initNav() {
   $('#homeSearch').addEventListener('search', e => { if (!e.target.value) { state.q = ''; $('#libSearch').value = ''; renderLib(); } });
   $('#libSearch').addEventListener('input', e => { state.q = e.target.value; renderLib(); });
   $('#clearFilters').addEventListener('click', () => {
-    state.q = ''; state.grade = ''; state.kind = '';
+    state.q = ''; state.grade = ''; state.kind = ''; state.rev = false;
     $('#libSearch').value = ''; $('#homeSearch').value = '';
     renderFilters(); renderLib();
   });

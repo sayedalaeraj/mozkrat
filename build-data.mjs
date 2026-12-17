@@ -48,6 +48,10 @@ const excerptOf = html => {
   return out.replace(/[\s،,.:;-]+$/, '') + '…';
 };
 
+/* قسم «مراجعات»: تصنيف بلوجر فيه مراجع، أو العنوان فيه مراجعة/مراجعات/ليلة الامتحان */
+const REV_RE = /مراجع|ليله\s*الامتحان/;
+const isRevision = (title, cats) => REV_RE.test(norm(title)) || REV_RE.test(norm(cats));
+
 const kindOf = t => {
   const n = norm(t);
   if (n.indexOf('تقييم') > -1) return 'تقييمات وزارية';
@@ -87,9 +91,10 @@ function parseEntries(entries) {
       files.push({ fid: fm[1], lab: lab || 'ملف PDF', pages: 0 });
     }
     const ex = excerptOf(html);
-    if (kind || grade) articles.push({ t: title, u: url, d: date, img: thumb, k: kind, g: grade, term, ex });
-    if (files.length) files.forEach(f => items.push({ t: title, p: url, g: grade, term, k: kind || 'ملازم', fid: f.fid, lab: f.lab, pages: 0, d: date, img: thumb, ex }));
-    else if (kind || grade) items.push({ t: title, p: url, g: grade, term, k: kind || 'مقالات تعليمية', fid: '', lab: '', pages: 0, d: date, img: thumb, type: 'post', ex });
+    const rev = isRevision(title, cats) ? 1 : 0;
+    if (kind || grade) articles.push({ t: title, u: url, d: date, img: thumb, k: kind, g: grade, term, ex, rev });
+    if (files.length) files.forEach(f => items.push({ t: title, p: url, g: grade, term, k: kind || 'ملازم', fid: f.fid, lab: f.lab, pages: 0, d: date, img: thumb, ex, rev }));
+    else if (kind || grade) items.push({ t: title, p: url, g: grade, term, k: kind || 'مقالات تعليمية', fid: '', lab: '', pages: 0, d: date, img: thumb, type: 'post', ex, rev });
   }
   return { items, articles };
 }
