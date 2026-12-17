@@ -495,7 +495,16 @@ function renderFeed() {
   bindCards($('#homeFeed'));
 }
 
-const HOME_SECTIONS = ['المذكرات والملازم', 'نماذج امتحانات', 'حل الكتب', 'تقييمات وزارية', 'ملازم', 'كتب الوزارة', 'مقالات تعليمية'];
+/* العرض في الرئيسية بالترتيب المطلوب، والقيمة هي تصنيف المادة الحقيقي */
+const HOME_SECTIONS = [
+  ['المذكرات والملازم', 'مذكرات وملازم'],
+  ['نماذج امتحانات', 'نماذج امتحانات'],
+  ['حل الكتب', 'حل الكتب'],
+  ['تقييمات وزارية', 'تقييمات وزارية'],
+  ['ملازم', 'ملازم'],
+  ['كتب الوزارة', 'كتب الوزارة'],
+  ['مقالات تعليمية', 'مقالات تعليمية'],
+];
 
 function renderHomeSections() {
   const box = $('#homeSections');
@@ -509,11 +518,11 @@ function renderHomeSections() {
     </div>
     <div class="list">${cards}</div>`;
 
-  for (const k of HOME_SECTIONS) {
-    const gs = GROUPS.filter(g => g.k === k);
+  for (const [label, kind] of HOME_SECTIONS) {
+    const gs = GROUPS.filter(g => g.k === kind);
     if (!gs.length) continue;
     const cards = gs.slice(0, 4).map(g => cardHTML(g, false)).join('');
-    blocks.push(sectionHTML(k, cards, `data-home-kind="${esc(k)}"`, gs.length));
+    blocks.push(sectionHTML(label, cards, `data-home-kind="${esc(kind)}"`, gs.length));
   }
 
   const rev = GROUPS.filter(g => g.rev);
