@@ -1,7 +1,8 @@
 /* مذكرة التفوق — بناء data.json تلقائيًا
    المصادر: فيد مدونة أخبارنا (JSON) + RSS قناة يوتيوب
    يعمل من GitHub Actions كل 6 ساعات، ويمكن تشغيله يدويًا: node build-data.mjs */
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
 const SITE = 'https://akhbaronasayed.blogspot.com/';
@@ -164,8 +165,9 @@ function parseRSS(xml) {
     const e = m[1];
     const id = (/<yt:videoId>([^<]+)<\/yt:videoId>/.exec(e) || [])[1] || '';
     const t = decode((/<title>([\s\S]*?)<\/title>/.exec(e) || [])[1] || '').trim();
-    const d = ((/<published>([^<]+)<\/published>/.exec(e) || [])[1] || '').slice(0, 10);
-    if (id && t) out.push({ id, t, d });
+    const pd = (/<published>([^<]+)<\/published>/.exec(e) || [])[1] || '';
+    const d = pd.slice(0, 10);
+    if (id && t) out.push({ id, t, d, pd });
   }
   return out;
 }
@@ -241,6 +243,150 @@ const data = {
   tg,
   tiktok: old.tiktok || [],
 };
+
+/* ===== خلاصات الفيديوهات للمدونة: feeds/tiktok.json و feeds/youtube.json ===== */
+const FEED_DIR = new URL('./feeds/', import.meta.url);
+const TT_FEED = new URL('./feeds/tiktok.json', import.meta.url);
+const YT_FEED = new URL('./feeds/youtube.json', import.meta.url);
+const TT_HANDLE = 'sayed11yasser';
+const TT_URL = 'https://www.tiktok.com/@' + TT_HANDLE;
+const TT_NAME = 'السيد الأعرج';
+const YT_URL = 'https://www.youtube.com/@mathematicsexplanation';
+const YT_HANDLE = '@MathematicsExplanation';
+const SITE_BASE = 'https://sayedalaeraj.github.io/mozkrat/';
+const CAIRO_MS = 2 * 3600 * 1000;
+
+const isoCairo = d => new Date((d instanceof Date ? d : new Date(d)).getTime() + CAIRO_MS)
+  .toISOString().replace(/\.\d{3}Z$/, '+02:00');
+const mmss = s => {
+  s = Math.round(s);
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(sec).padStart(2, '0');
+};
+const isoFromTikTokId = id => {
+  try { return isoCairo(new Date(Number(BigInt(id) >> 32n) * 1000)); } catch (e) { return null; }
+};
+const mmssFromLabel = label => {
+  if (!label) return '';
+  const h = /(\d+)\s*hour/.exec(label), m = /(\d+)\s*minute/.exec(label), sec = /(\d+)\s*second/.exec(label);
+  if (!m && !h) return '';
+  const hh = h ? +h[1] : 0, mm = m ? +m[1] : 0, ss = sec ? +sec[1] : 0;
+  return (hh ? hh + ':' + String(mm).padStart(2, '0') : String(mm)) + ':' + String(ss).padStart(2, '0');
+};
+
+async function readJSONFile(u) {
+  try { return JSON.parse(await readFile(u, 'utf8')); } catch (e) { return null; }
+}
+
+/* تيك توك: القائمة من data.json، والمدة وتاريخ النشر من صفحة الفيديو لو محتاجينها */
+async function buildTikTokFeed(prev) {
+  const list = (data.tiktok || []);
+  if (!list.length) return null;
+  const prevById = new Map(((prev && prev.videos) || []).map(v => [String(v.id), v]));
+  const videos = [];
+  let fetches = 0;
+  for (const v of list) {
+    const p = prevById.get(String(v.id)) || {};
+    let created = p.created_at || isoFromTikTokId(v.id);
+    let dur = typeof p.duration === 'number' ? p.duration : null;
+    if ((dur === null || !created) && fetches < list.length) {
+      const html = await getText(TT_URL + '/video/' + v.id, 1);
+      fetches++;
+      if (html) {
+        const c = /"createTime":"(\d+)"/.exec(html);
+        if (c) created = isoCairo(new Date(Number(c[1]) * 1000));
+        const d = /"video":\{"id":"\d+".{0,400}?"duration":(\d+)/.exec(html) || /"duration":(\d+)/.exec(html);
+        if (d) dur = Number(d[1]);
+      }
+    }
+    videos.push({
+      id: String(v.id),
+      url: TT_URL + '/video/' + v.id,
+      title: v.t || '',
+      created_at: created || null,
+      cover: /^https?:/i.test(v.c || '') ? v.c : SITE_BASE + (v.c || ''),
+      duration: dur,
+    });
+  }
+  if (videos.filter(x => x.id && x.title).length < 8) return null;
+  videos.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  return { version: 1, generated_at: null, account: { handle: TT_HANDLE, url: TT_URL, name: TT_NAME }, videos };
+}
+
+/* يوتيوب: المدة من صفحة القناة (اختياري)، وأي مدة معروفة قبل كده بتتحفظ */
+async function ytDurations(prev) {
+  const map = new Map(((prev && prev.videos) || []).filter(v => v.duration).map(v => [v.id, v.duration]));
+  const html = await getText(YT_URL + '/videos', 1);
+  if (html) {
+    /* الجدول الجديد في يوتيوب: كل فيديو في richItemRenderer وفيه شارة المدة */
+    for (const chunk of html.split('richItemRenderer').slice(1)) {
+      const idm = /"contentId":"([A-Za-z0-9_-]{11})"/.exec(chunk);
+      const bm = /"thumbnailBadgeViewModel":\{"text":"([^"]+)"/.exec(chunk);
+      if (idm && bm && /^\d{1,2}:\d{2}(:\d{2})?$/.test(bm[1])) map.set(idm[1], bm[1]);
+    }
+    let m;
+    const re1 = /"videoId":"([A-Za-z0-9_-]{11})"[\s\S]{0,4000}?"lengthText":\{"accessibility":\{"accessibilityData":\{"label":"([^"]+)"/g;
+    while ((m = re1.exec(html))) { const t = mmssFromLabel(m[2]); if (t) map.set(m[1], t); }
+    const re2 = /"videoId":"([A-Za-z0-9_-]{11})"[\s\S]{0,2500}?"simpleText":"(\d{1,2}:\d{2}(?::\d{2})?)"/g;
+    while ((m = re2.exec(html))) map.set(m[1], m[2]);
+  }
+  return map;
+}
+
+async function buildYouTubeFeed(prev, list, channelName) {
+  if (!list.length) return null;
+  const dur = await ytDurations(prev);
+  const videos = list.map(v => ({
+    id: v.id,
+    url: 'https://www.youtube.com/watch?v=' + v.id,
+    title: v.t,
+    published_at: v.pd ? isoCairo(new Date(v.pd)) : null,
+    thumbnail: 'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg',
+    duration: dur.get(v.id) || null,
+  }));
+  videos.sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
+  if (videos.filter(x => x.id && x.title).length < 9) return null;
+  return {
+    version: 1, generated_at: null,
+    channel: { handle: YT_HANDLE, url: YT_URL, name: channelName || 'السيد الأعرج' },
+    videos,
+  };
+}
+
+/* ما نغيّرش generated_at لو المحتوى نفسه ما اتغيرش */
+async function writeFeed(url, obj, prev) {
+  if (prev && JSON.stringify(prev.videos) === JSON.stringify(obj.videos) && prev.generated_at) {
+    obj.generated_at = prev.generated_at;
+  } else {
+    obj.generated_at = isoCairo(new Date());
+  }
+  await writeFile(url, JSON.stringify(obj, null, 1) + '\n', 'utf8');
+  return obj;
+}
+
+await mkdir(FEED_DIR, { recursive: true });
+const prevTT = await readJSONFile(TT_FEED);
+const prevYT = await readJSONFile(YT_FEED);
+const ttFeed = await buildTikTokFeed(prevTT);
+const ytName = (/<title>([^<]*)<\/title>/.exec(await getText(RSS, 1) || '') || [])[1] || '';
+const ytFeed = await buildYouTubeFeed(prevYT, rssVideos.length ? rssVideos : (old.videos || []), (ytName || '').trim());
+if (ttFeed) { const w = await writeFeed(TT_FEED, ttFeed, prevTT); console.log('tiktok feed: ' + w.videos.length + ' videos'); }
+else console.log('tiktok feed: keeping previous copy');
+if (ytFeed) { const w = await writeFeed(YT_FEED, ytFeed, prevYT); console.log('youtube feed: ' + w.videos.length + ' videos'); }
+else console.log('youtube feed: keeping previous copy');
+
+/* في GitHub Actions: نحفظ data.json والخلاصات في نفس الكوميت */
+if (process.env.GITHUB_ACTIONS) {
+  const cwd = new URL('.', import.meta.url).pathname;
+  try {
+    if (execSync('git status --porcelain', { cwd }).toString().trim()) {
+      execSync('git add data.json version.json feeds', { cwd });
+      execSync('git -c user.name="mozkrat-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "تحديث تلقائي للبيانات وخلاصات الفيديوهات"', { cwd });
+      execSync('git push', { cwd });
+      console.log('committed by build script');
+    } else console.log('nothing to commit');
+  } catch (e) { console.error('git skipped: ' + e.message); }
+}
 
 await writeFile(OUT, JSON.stringify(data, null, 0) + '\n', 'utf8');
 
