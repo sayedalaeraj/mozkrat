@@ -1,7 +1,7 @@
 /* مذكرة التفوق — بناء data.json تلقائيًا
    المصادر: فيد مدونة أخبارنا (JSON) + RSS قناة يوتيوب
    يعمل من GitHub Actions كل 6 ساعات، ويمكن تشغيله يدويًا: node build-data.mjs */
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
@@ -265,6 +265,51 @@ const data = {
   tg,
   tiktok: old.tiktok || [],
 };
+/* ===== أغلفة تيك توك: بنولّد صورة tt-<id>.jpg لأي فيديو لسه مالهاش صورة ===== */
+const TT_EXTRA = ['7719873465179770133','7719696406763687188'];
+
+async function ensureTTCover(id) {
+  const file = 'tt-' + id + '.jpg';
+  const p = new URL('./' + file, import.meta.url);
+  try { await stat(p); return file; } catch (e) { }
+  const html = await getText(TT_URL + '/video/' + id, 1);
+  if (!html) return null;
+  const m = /"cover":"([^"]+)"/.exec(html);
+  if (!m) return null;
+  const url = m[1].replace(/\\u002F/g, '/');
+  let buf = null;
+  try {
+    const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' } });
+    if (r.ok) buf = Buffer.from(await r.arrayBuffer());
+  } catch (e) { }
+  if (!buf || buf.length < 4000) return null;
+  await writeFile(p, buf);
+  const conv = `"${p.pathname}" -background white -alpha remove -alpha off -resize 486x648^ -gravity center -extent 486x648 -quality 86 "${p.pathname}"`;
+  try { execSync('magick ' + conv, { stdio: 'ignore' }); }
+  catch (e) { try { execSync('convert ' + conv, { stdio: 'ignore' }); } catch (e2) { } }
+  return file;
+}
+
+async function syncTikTokExtras() {
+  const list = data.tiktok || (data.tiktok = []);
+  for (const id of TT_EXTRA) {
+    if (list.some(v => String(v.id) === id)) continue;
+    const html = await getText(TT_URL + '/video/' + id, 1);
+    if (!html) continue;
+    const t = /"desc":"([^"]*)"/.exec(html);
+    list.push({ id, t: t ? t[1].replace(/\\u002F/g, '/') : '', c: 'tt-' + id + '.jpg' });
+  }
+  list.sort((a, b) => Number(b.id) - Number(a.id));
+  let made = 0;
+  for (const v of list) {
+    const f = await ensureTTCover(String(v.id));
+    if (f && v.c !== f) { v.c = f; made++; }
+  }
+  if (made) console.log('tiktok covers ready: ' + made);
+}
+
+await syncTikTokExtras();
+
 
 /* ===== خلاصات الفيديوهات للمدونة: feeds/tiktok.json و feeds/youtube.json ===== */
 const FEED_DIR = new URL('./feeds/', import.meta.url);
@@ -413,6 +458,7 @@ if (process.env.GITHUB_ACTIONS) {
   try {
     if (execSync('git status --porcelain', { cwd }).toString().trim()) {
       execSync('git add data.json version.json feeds', { cwd });
+      try { execSync('git add tt-*.jpg', { cwd }); } catch (e) { }
       execSync('git -c user.name="mozkrat-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "تحديث تلقائي للبيانات وخلاصات الفيديوهات"', { cwd });
       execSync('git push origin HEAD:main', { cwd });
       console.log('committed by build script');
