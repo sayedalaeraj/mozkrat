@@ -1339,7 +1339,8 @@ async function showLocalNotif(title, body) {
 function updateNotifUI() {
   const b = $('#notifBtn'), st = $('#notifState');
   if (!b) return;
-  const on = notifEnabled() && (typeof Notification !== 'undefined') && Notification.permission === 'granted';
+  const osOn = osReady() && window.__OS.User.PushSubscription.optedIn;
+  const on = (osOn || notifEnabled()) && (typeof Notification !== 'undefined') && Notification.permission === 'granted';
   b.classList.toggle('on', !!on);
   if (st) {
     if (!('Notification' in window)) st.textContent = 'المتصفح ده مش بيدعم الإشعارات';
@@ -1367,9 +1368,25 @@ function checkNewContent() {
   seenSave(cur);
 }
 
+function osReady() {
+  const o = window.__OS;
+  return !!(o && o.User && o.User.PushSubscription);
+}
+
 function initNotif() {
   const b = $('#notifBtn');
   if (b) b.addEventListener('click', async () => {
+    /* لو OneSignal جاهز: اشتراك push حقيقي بيوصل والتطبيق مقفول */
+    if (osReady()) {
+      try {
+        await window.__OS.Notifications.requestPermission();
+        await window.__OS.User.PushSubscription.optIn();
+        notifSet(true);
+        updateNotifUI();
+        toast('تم تفعيل الإشعارات');
+        return;
+      } catch (e) { console.warn('onesignal subscribe failed', e); }
+    }
     if (!('Notification' in window)) { toast('المتصفح ده مش بيدعم الإشعارات'); return; }
     if (Notification.permission === 'denied') { toast('الإشعارات مرفوضة — فعّلها من إعدادات المتصفح'); return; }
     if (notifEnabled()) { notifSet(false); updateNotifUI(); toast('الإشعارات اتقفلت'); return; }
