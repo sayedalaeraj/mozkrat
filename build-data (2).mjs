@@ -1,7 +1,7 @@
 /* مذكرة التفوق — بناء data.json تلقائيًا
    المصادر: فيد مدونة أخبارنا (JSON) + RSS قناة يوتيوب
    يعمل من GitHub Actions كل 6 ساعات، ويمكن تشغيله يدويًا: node build-data.mjs */
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
@@ -63,6 +63,29 @@ const kindOf = t => {
   return '';
 };
 
+/* الترم: من العنوان والتصنيفات الأول، وبعدين من نص المقال لو العنوان ساكت */
+const TERM_FIRST = [
+  /الترم\s*(الاول|١|1)/, /الفصل\s*الدراسي\s*(الاول|١|1)/, /النصف\s*الاول/,
+  /ترم\s*(اول|١|1)/, /(اول|١|1)\s*ترم/,
+];
+const TERM_SECOND = [
+  /الترم\s*(الثاني|التاني|٢|2)/, /الفصل\s*الدراسي\s*(الثاني|التاني|٢|2)/, /النصف\s*الثاني/,
+  /ترم\s*(تاني|ثاني|٢|2)/, /(تاني|ثاني|٢|2)\s*ترم/,
+];
+const termScore = (pats, txt) => pats.reduce((n, re) => n + (txt.match(new RegExp(re.source, 'g')) || []).length, 0);
+
+function termOf(title, cats, body) {
+  const head = norm(title + ' ' + (cats || ''));
+  const hf = termScore(TERM_FIRST, head), hs = termScore(TERM_SECOND, head);
+  if (hs > hf) return 'الترم الثاني';
+  if (hf > hs) return 'الترم الأول';
+  const b = norm(body || '');
+  const bf = termScore(TERM_FIRST, b), bs = termScore(TERM_SECOND, b);
+  if (bs > bf) return 'الترم الثاني';
+  if (bf > bs) return 'الترم الأول';
+  return '';
+}
+
 function parseEntries(entries) {
   const items = [], articles = [];
   for (const x of entries) {
@@ -77,8 +100,7 @@ function parseEntries(entries) {
     let grade = '', kind = kindOf(title), term = '';
     const blob = norm(title + ' ' + cats + ' ' + body.slice(0, 400));
     for (const [g, pats] of GRADES) { if (pats.some(p => new RegExp(p).test(blob))) { grade = g; break; } }
-    if (/الترم الثاني|الفصل الدراسي الثاني|ترم تاني/.test(blob)) term = 'الترم الثاني';
-    else if (/الترم الاول|الفصل الدراسي الاول|ترم اول/.test(blob)) term = 'الترم الأول';
+    term = termOf(title, cats, body);
     let thumb = (x.media$thumbnail && x.media$thumbnail.url) || '';
     thumb = thumb.replace(/\/s\d+(-c)?\//, '/w480-h320-p-k-no-nu/');
     const seen = new Set(); const files = [];
@@ -243,6 +265,51 @@ const data = {
   tg,
   tiktok: old.tiktok || [],
 };
+/* ===== أغلفة تيك توك: بنولّد صورة tt-<id>.jpg لأي فيديو لسه مالهاش صورة ===== */
+const TT_EXTRA = ['7719873465179770133','7719696406763687188'];
+
+async function ensureTTCover(id) {
+  const file = 'tt-' + id + '.jpg';
+  const p = new URL('./' + file, import.meta.url);
+  try { await stat(p); return file; } catch (e) { }
+  const html = await getText('https://www.tiktok.com/@sayed11yasser/video/' + id, 1);
+  if (!html) return null;
+  const m = /"cover":"([^"]+)"/.exec(html);
+  if (!m) return null;
+  const url = m[1].replace(/\\u002F/g, '/');
+  let buf = null;
+  try {
+    const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0' } });
+    if (r.ok) buf = Buffer.from(await r.arrayBuffer());
+  } catch (e) { }
+  if (!buf || buf.length < 4000) return null;
+  await writeFile(p, buf);
+  const conv = `"${p.pathname}" -background white -alpha remove -alpha off -resize 486x648^ -gravity center -extent 486x648 -quality 86 "${p.pathname}"`;
+  try { execSync('magick ' + conv, { stdio: 'ignore' }); }
+  catch (e) { try { execSync('convert ' + conv, { stdio: 'ignore' }); } catch (e2) { } }
+  return file;
+}
+
+async function syncTikTokExtras() {
+  const list = data.tiktok || (data.tiktok = []);
+  for (const id of TT_EXTRA) {
+    if (list.some(v => String(v.id) === id)) continue;
+    const html = await getText('https://www.tiktok.com/@sayed11yasser/video/' + id, 1);
+    if (!html) continue;
+    const t = /"desc":"([^"]*)"/.exec(html);
+    list.push({ id, t: t ? t[1].replace(/\\u002F/g, '/') : '', c: 'tt-' + id + '.jpg' });
+  }
+  list.sort((a, b) => Number(b.id) - Number(a.id));
+  let made = 0;
+  for (const v of list) {
+    const f = await ensureTTCover(String(v.id));
+    if (f && v.c !== f) { v.c = f; made++; }
+  }
+  if (made) console.log('tiktok covers ready: ' + made);
+}
+
+await syncTikTokExtras();
+
 
 /* ===== خلاصات الفيديوهات للمدونة: feeds/tiktok.json و feeds/youtube.json ===== */
 const FEED_DIR = new URL('./feeds/', import.meta.url);
@@ -385,12 +452,16 @@ console.log(JSON.stringify({ unchanged,
   tiktok: data.tiktok.length, builtAt: data.builtAt, sources: data.sources,
 }));
 
-/* في GitHub Actions: بنجهّز data.json و version.json والخلاصات، وخطوة «حفظ التغييرات»
-   في الوركفلو هي اللي بتعمل الكوميت والدفع */
+/* في GitHub Actions: نحفظ data.json والخلاصات في نفس الكوميت */
 if (process.env.GITHUB_ACTIONS) {
   const cwd = new URL('.', import.meta.url).pathname;
   try {
-    execSync('git add data.json version.json feeds', { cwd });
-    console.log('staged for commit');
-  } catch (e) { console.error('git add skipped: ' + e.message); }
+    if (execSync('git status --porcelain', { cwd }).toString().trim()) {
+      execSync('git add data.json version.json feeds', { cwd });
+      try { execSync('git add tt-*.jpg', { cwd }); } catch (e) { }
+      execSync('git -c user.name="mozkrat-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "تحديث تلقائي للبيانات وخلاصات الفيديوهات"', { cwd });
+      execSync('git push origin HEAD:main', { cwd });
+      console.log('committed by build script');
+    } else console.log('nothing to commit');
+  } catch (e) { console.error('git skipped: ' + e.message); }
 }
