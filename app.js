@@ -1340,11 +1340,19 @@ function updateNotifUI() {
   const b = $('#notifBtn'), st = $('#notifState');
   if (!b) return;
   const osOn = osReady() && window.__OS.User.PushSubscription.optedIn;
-  const on = (osOn || notifEnabled()) && (typeof Notification !== 'undefined') && Notification.permission === 'granted';
+  const hasNotif = ('Notification' in window) || osReady();
+  const on = (osOn || notifEnabled()) && hasNotif && (typeof Notification === 'undefined' || Notification.permission === 'granted');
   b.classList.toggle('on', !!on);
+  const chromeBtn = $('#openChromeBtn');
+  if (chromeBtn) chromeBtn.hidden = true;
   if (st) {
-    if (!('Notification' in window)) st.textContent = 'المتصفح ده مش بيدعم الإشعارات';
-    else if (Notification.permission === 'denied') st.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح';
+    if (!hasNotif) {
+      st.textContent = inAppBrowser()
+        ? 'التطبيق مفتوح جوه متصفح تطبيق تاني — افتحه في كروم عشان تشغّل الإشعارات'
+        : 'المتصفح ده مش بيدعم الإشعارات — جرّب كروم';
+      if (chromeBtn && inAppBrowser()) chromeBtn.hidden = false;
+    }
+    else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') st.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح';
     else st.textContent = on ? 'مفعّلة — هيوصلك تنبيه بأي جديد' : 'اضغط للتفعيل — خبر أو فيديو أو منشور جديد';
   }
 }
@@ -1368,6 +1376,26 @@ function checkNewContent() {
   seenSave(cur);
 }
 
+function gaEvent(name, params) {
+  try { if (typeof gtag === 'function') gtag('event', name, params || {}); } catch (e) { }
+}
+
+function inAppBrowser() {
+  const ua = navigator.userAgent || '';
+  return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|TikTok|Twitter|Snapchat|; wv\)/i.test(ua);
+}
+
+function waitForOS(ms) {
+  return new Promise(resolve => {
+    const t0 = Date.now();
+    (function tick() {
+      if (window.__OS) return resolve(window.__OS);
+      if (Date.now() - t0 > (ms || 6000)) return resolve(null);
+      setTimeout(tick, 250);
+    })();
+  });
+}
+
 function osReady() {
   const o = window.__OS;
   return !!(o && o.User && o.User.PushSubscription);
@@ -1377,17 +1405,25 @@ function initNotif() {
   const b = $('#notifBtn');
   if (b) b.addEventListener('click', async () => {
     /* لو OneSignal جاهز: اشتراك push حقيقي بيوصل والتطبيق مقفول */
-    if (osReady()) {
+    const os = await waitForOS(6000);
+    if (!('Notification' in window) && !os) {
+      const inApp = inAppBrowser();
+      gaEvent('notif_unsupported', { reason: inApp ? 'inapp' : 'unsupported' });
+      updateNotifUI();
+      if (!inApp) toast('المتصفح ده مش بيدعم الإشعارات — جرّب كروم');
+      return;
+    }
+    if (os) {
       try {
-        await window.__OS.Notifications.requestPermission();
-        await window.__OS.User.PushSubscription.optIn();
+        await os.Notifications.requestPermission();
+        await os.User.PushSubscription.optIn();
         notifSet(true);
         updateNotifUI();
+        gaEvent('notif_subscribe', { method: 'onesignal' });
         toast('تم تفعيل الإشعارات');
         return;
       } catch (e) { console.warn('onesignal subscribe failed', e); }
     }
-    if (!('Notification' in window)) { toast('المتصفح ده مش بيدعم الإشعارات'); return; }
     if (Notification.permission === 'denied') { toast('الإشعارات مرفوضة — فعّلها من إعدادات المتصفح'); return; }
     if (notifEnabled()) { notifSet(false); updateNotifUI(); toast('الإشعارات اتقفلت'); return; }
     const p = await Notification.requestPermission();
@@ -1397,6 +1433,8 @@ function initNotif() {
       showLocalNotif('تم تفعيل الإشعارات', 'هيوصلك تنبيه أول ما ينزل خبر أو فيديو أو منشور جديد.');
     } else { updateNotifUI(); }
   });
+  gaEvent('app_open');
+  waitForOS(8000).then(os => { if (os) updateNotifUI(); });
   updateNotifUI();
 }
 
