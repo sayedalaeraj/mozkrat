@@ -1,5 +1,5 @@
 /* مذكرة التفوق — service worker */
-const CACHE = 'mozkrat-v19';
+const CACHE = 'mozkrat-v45';
 const SHELL = [
   './',
   'index.html',
@@ -48,6 +48,12 @@ self.addEventListener('fetch', e => {
         return (await c.match('index.html')) || (await c.match('./')) || Response.error();
       }
     })());
+    return;
+  }
+
+  // version.json: network only (ممنوع الكاش — ده فحص التحديث)
+  if (url.pathname.endsWith('/version.json')) {
+    e.respondWith(fetch(req, { cache: 'no-store' }).catch(() => new Response('', { status: 503 })));
     return;
   }
 
