@@ -338,3 +338,35 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 [data-theme="dark"] .chip.rev.on{background:var(--gold);border-color:var(--gold);color:#20180a}
 .tgthumb{flex:0 0 auto;width:64px;height:64px;border-radius:10px;overflow:hidden;background:#eef2ee}
 .tgthumb img{width:100%;height:100%;object-fit:cover}
+
+/* ---------- شريط دعاية يوتيوب ---------- */
+.ytbar{
+  display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:9px 12px;border-radius:14px;
+  background:linear-gradient(135deg,#0b3d2e,#166b4a);color:#fff;text-decoration:none;
+  box-shadow:0 6px 18px -12px rgba(11,61,46,.8);overflow:hidden;
+}
+.ytbar-ico{flex:0 0 auto;width:20px;height:20px;display:grid;place-items:center}
+.ytbar-ico svg{width:20px;height:20px;fill:#ff3b30;stroke:none}
+.ytbar-mask{position:relative;flex:1;min-width:0;height:20px;overflow:hidden}
+.ytbar-track{
+  position:absolute;top:0;inset-inline-start:0;white-space:nowrap;font-size:12.5px;font-weight:600;
+  line-height:20px;color:#eaf5ee;animation:ytmarq 22s linear infinite;
+}
+@keyframes ytmarq{
+  0%{transform:translateX(105%)}
+  100%{transform:translateX(-105%)}
+}
+@media (prefers-reduced-motion: reduce){
+  .ytbar-track{position:static;animation:none;transform:none;display:block;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+}
+
+/* ---------- كروت أحدث الملفات ---------- */
+.lf-card{align-items:center}
+.lf-thumb{
+  flex:0 0 auto;width:72px;height:72px;border-radius:12px;overflow:hidden;background:#eef2ee;
+  display:grid;place-items:center;color:var(--brand-2);border:1px solid var(--line);
+}
+.lf-thumb img{width:100%;height:100%;object-fit:cover}
+.lf-thumb.ph{background:linear-gradient(150deg,#eef6f0,#e2efe6);border-color:#dcebe0}
+.lf-thumb.ph svg{width:26px;height:26px}

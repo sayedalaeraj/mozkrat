@@ -518,6 +518,13 @@ function renderHomeSections() {
     </div>
     <div class="list">${cards}</div>`;
 
+  const latest = GROUPS.slice(0, 5);
+  if (latest.length) {
+    blocks.push(`
+      <div class="section-head"><h2>أحدث الملفات</h2><button class="link-btn" data-home-latest="1">شوف الكل</button></div>
+      <div class="list">${latest.map(latestCard).join('')}</div>`);
+  }
+
   for (const [label, kind] of HOME_SECTIONS) {
     const gs = GROUPS.filter(g => g.k === kind);
     if (!gs.length) continue;
@@ -583,6 +590,13 @@ function renderHomeSections() {
   });
   const vd = $('[data-home-vid]', box);
   if (vd) vd.addEventListener('click', () => { setVidSource('yt'); go('vid'); });
+  const lt = $('[data-home-latest]', box);
+  if (lt) lt.addEventListener('click', () => {
+    state.kind = ''; state.rev = false; state.grade = ''; state.q = '';
+    const ls = $('#libSearch'); if (ls) ls.value = '';
+    const hs = $('#homeSearch'); if (hs) hs.value = '';
+    renderFilters(); go('lib');
+  });
   const tth = $('[data-home-tt]', box);
   if (tth) tth.addEventListener('click', () => { setVidSource('tt'); go('vid'); });
   const tg = $('[data-home-tg]', box);
@@ -625,6 +639,24 @@ function filtered() {
     const hay = norm(g.t + ' ' + g.g + ' ' + g.k + ' ' + g.term + ' ' + g.files.map(f => f.lab).join(' '));
     return q.split(' ').every(w => hay.indexOf(w) > -1);
   });
+}
+
+/* كارت «أحدث الملفات»: صورة الملف لو موجودة، وإلا أيقونة الملف */
+function latestCard(g) {
+  const thumb = g.img
+    ? `<span class="lf-thumb"><img loading="lazy" src="${esc(g.img)}" alt=""></span>`
+    : `<span class="lf-thumb ph">${g.files.length ? ICO.pdf : ICO.post}</span>`;
+  const meta = [];
+  if (g.g) meta.push(`<span class="tag grade">${esc(g.g)}</span>`);
+  if (g.k) meta.push(`<span class="tag kind">${esc(g.k)}</span>`);
+  if (g.d) meta.push(`<span class="tag">${esc(fmtDate(g.d))}</span>`);
+  return `<button class="card lf-card" data-key="${esc(g.key)}">
+    ${thumb}
+    <span class="card-body">
+      <span class="card-title">${esc(g.t)}</span>
+      <span class="card-meta">${meta.join('')}</span>
+    </span>
+  </button>`;
 }
 
 function cardHTML(g, feed) {
