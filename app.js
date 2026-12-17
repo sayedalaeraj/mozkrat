@@ -469,20 +469,14 @@ function cardHTML(g, feed) {
   if (g.k) meta.push(`<span class="tag kind">${esc(g.k)}</span>`);
   if (isPdf) meta.push(`<span class="tag">${n > 1 ? AR_NUM(n) + ' ملفات PDF' : 'PDF'}</span>`);
   else meta.push(`<span class="tag">مقال على الموقع</span>`);
-  /* كارت الملف بقى لينك مباشر: الضغط بيفتح الملف على طول.
-     الكارت اللي فيه أكتر من ملف بيفضل زرار بيفتح قائمة الملفات. */
-  const single = isPdf && n === 1;
-  const href = single ? fileUrl(g.files[0]) : (!isPdf && g.p ? g.p : '');
-  const inner = `<span class="card-ico ${isPdf ? '' : 'post'}">${isPdf ? ICO.pdf : ICO.post}</span>
+  return `<button class="card" data-key="${esc(g.key)}">
+    <span class="card-ico ${isPdf ? '' : 'post'}">${isPdf ? ICO.pdf : ICO.post}</span>
     <span class="card-body">
       <span class="card-title">${esc(g.t)}</span>
       <span class="card-meta">${meta.join('')}</span>
       ${feed && g.d ? `<span class="card-ex">${esc(fmtDate(g.d))}</span>` : ''}
-    </span>`;
-  if (href) {
-    return `<a class="card" href="${esc(href)}" target="_blank" rel="noopener" data-key="${esc(g.key)}">${inner}</a>`;
-  }
-  return `<button class="card" data-key="${esc(g.key)}">${inner}</button>`;
+    </span>
+  </button>`;
 }
 
 function fileUrl(f) {
@@ -503,14 +497,10 @@ function openItem(g) {
 }
 
 function bindCards(root) {
-  $$('.card', root).forEach(el => {
-    /* اللينكات بتفتح الملف بنفسها — بنتدخل بس في الكروت اللي فيها أكتر من ملف */
-    if (el.tagName === 'A') return;
-    el.addEventListener('click', () => {
-      const g = GROUPS.find(x => x.key === el.dataset.key);
-      if (g) openSheet(g);
-    });
-  });
+  $$('.card', root).forEach(el => el.addEventListener('click', () => {
+    const g = GROUPS.find(x => x.key === el.dataset.key);
+    if (g) openSheet(g);
+  }));
 }
 
 function renderLib() {
@@ -525,27 +515,47 @@ function renderLib() {
 let lastFocus = null;
 function openSheet(g) {
   lastFocus = document.activeElement;
-  const files = g.files.map(f => `
-    <a class="file-btn" href="${f.url ? esc(f.url) : 'https://drive.google.com/file/d/' + esc(f.fid) + '/view'}" target="_blank" rel="noopener">
-      <span class="fi">${ICO.open}</span>
-      <span><strong>${esc(f.lab || 'ملف PDF')}</strong>
-      <small>${f.url ? 'تحميل من موقع الوزارة' : 'فتح في جوجل درايف'}${f.pages ? ' · ' + AR_NUM(f.pages) + ' صفحات' : ''}</small></span>
-    </a>`).join('');
+  const n = g.files ? g.files.length : 0;
+  const first = n ? fileUrl(g.files[0]) : '';
+
+  /* ملخص من بيانات المادة نفسها بس — مفيش كلام متولّد */
+  const bits = [];
+  if (n) bits.push(n === 1 ? 'ملف PDF' : AR_NUM(n) + ' ملفات PDF');
+  const pages = n === 1 && g.files[0].pages ? g.files[0].pages : 0;
+  if (pages) bits.push(AR_NUM(pages) + ' صفحة');
+  if (g.term) bits.push(g.term);
+  if (g.d) bits.push(fmtDate(g.d));
+  const labs = Array.from(new Set((g.files || []).map(f => (f.lab || '').trim()).filter(Boolean))).slice(0, 3);
+
   const tags = [
     g.g ? `<span class="tag grade">${esc(g.g)}</span>` : '',
     g.k ? `<span class="tag kind">${esc(g.k)}</span>` : '',
     g.term ? `<span class="tag">${esc(g.term)}</span>` : '',
     g.d ? `<span class="tag">${esc(fmtDate(g.d))}</span>` : '',
   ].join('');
+
+  const files = (g.files || []).map(f => `
+    <a class="file-btn" href="${esc(fileUrl(f))}" target="_blank" rel="noopener">
+      <span class="fi">${ICO.open}</span>
+      <span><strong>${esc(f.lab || 'ملف PDF')}</strong>
+      <small>${f.url ? 'تحميل من موقع الوزارة' : 'فتح في جوجل درايف'}${f.pages ? ' · ' + AR_NUM(f.pages) + ' صفحات' : ''}</small></span>
+    </a>`).join('');
+
+  const primary = n
+    ? `<a class="btn btn-gold" href="${esc(first)}" target="_blank" rel="noopener">افتح الملف</a>`
+    : (g.p ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">افتح المقال</a>` : '');
+
   $('#sheetBody').innerHTML = `
     <h2 id="sheetTitle">${esc(g.t)}</h2>
     <div class="tags">${tags}</div>
-    ${files ? `<div class="file-list">${files}</div>` : ''}
+    ${bits.length ? `<p class="sheet-note">${esc(bits.join(' · '))}</p>` : ''}
+    ${labs.length ? `<p class="sheet-note">${labs.map(esc).join('<br>')}</p>` : ''}
+    ${n > 1 ? `<div class="file-list">${files}</div>` : ''}
     <div class="sheet-actions">
-      ${g.p ? `<a class="btn btn-line" href="${esc(g.p)}" target="_blank" rel="noopener">افتح المقال على الموقع</a>` : ''}
-      <button class="btn btn-gold" id="sheetShare">شارك</button>
-    </div>
-    ${files ? '<p class="sheet-note">اختار الملف اللي عايزه — بيفتح على طول.</p>' : ''}`;
+      ${primary}
+      ${g.p ? `<a class="btn btn-line" href="${esc(g.p)}" target="_blank" rel="noopener">الصفحة على الموقع</a>` : ''}
+      <button class="btn btn-line" id="sheetShare">شارك</button>
+    </div>`;
   const sh = $('#sheetShare');
   if (sh) sh.addEventListener('click', () => shareItem(g));
   $('#sheet').hidden = false;
