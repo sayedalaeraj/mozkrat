@@ -63,6 +63,29 @@ const kindOf = t => {
   return '';
 };
 
+/* الترم: من العنوان والتصنيفات الأول، وبعدين من نص المقال لو العنوان ساكت */
+const TERM_FIRST = [
+  /الترم\s*(الاول|١|1)/, /الفصل\s*الدراسي\s*(الاول|١|1)/, /النصف\s*الاول/,
+  /ترم\s*(اول|١|1)/, /(اول|١|1)\s*ترم/,
+];
+const TERM_SECOND = [
+  /الترم\s*(الثاني|التاني|٢|2)/, /الفصل\s*الدراسي\s*(الثاني|التاني|٢|2)/, /النصف\s*الثاني/,
+  /ترم\s*(تاني|ثاني|٢|2)/, /(تاني|ثاني|٢|2)\s*ترم/,
+];
+const termScore = (pats, txt) => pats.reduce((n, re) => n + (txt.match(new RegExp(re.source, 'g')) || []).length, 0);
+
+function termOf(title, cats, body) {
+  const head = norm(title + ' ' + (cats || ''));
+  const hf = termScore(TERM_FIRST, head), hs = termScore(TERM_SECOND, head);
+  if (hs > hf) return 'الترم الثاني';
+  if (hf > hs) return 'الترم الأول';
+  const b = norm(body || '');
+  const bf = termScore(TERM_FIRST, b), bs = termScore(TERM_SECOND, b);
+  if (bs > bf) return 'الترم الثاني';
+  if (bf > bs) return 'الترم الأول';
+  return '';
+}
+
 function parseEntries(entries) {
   const items = [], articles = [];
   for (const x of entries) {
@@ -77,8 +100,7 @@ function parseEntries(entries) {
     let grade = '', kind = kindOf(title), term = '';
     const blob = norm(title + ' ' + cats + ' ' + body.slice(0, 400));
     for (const [g, pats] of GRADES) { if (pats.some(p => new RegExp(p).test(blob))) { grade = g; break; } }
-    if (/الترم الثاني|الفصل الدراسي الثاني|ترم تاني/.test(blob)) term = 'الترم الثاني';
-    else if (/الترم الاول|الفصل الدراسي الاول|ترم اول/.test(blob)) term = 'الترم الأول';
+    term = termOf(title, cats, body);
     let thumb = (x.media$thumbnail && x.media$thumbnail.url) || '';
     thumb = thumb.replace(/\/s\d+(-c)?\//, '/w480-h320-p-k-no-nu/');
     const seen = new Set(); const files = [];
