@@ -376,7 +376,7 @@ async function buildTikTokFeed(prev) {
     });
   }
   if (videos.filter(x => x.id && x.title).length < 8) return null;
-  videos.sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
+  videos.sort((a, b) => Number(b.id) - Number(a.id)); /* الأحدث الأول: أرقام تيك توك بتزيد مع الوقت */
   return { version: 1, generated_at: null, account: { handle: TT_HANDLE, url: TT_URL, name: TT_NAME }, videos };
 }
 
@@ -400,7 +400,10 @@ async function ytDurations(prev) {
   return map;
 }
 
+const YT_EXCLUDE = new Set(['urZbOSUtcuQ']); /* مش رياضيات — مش بيتحط في خلاصة المدونة */
+
 async function buildYouTubeFeed(prev, list, channelName) {
+  list = (list || []).filter(v => v && v.id && !YT_EXCLUDE.has(v.id));
   if (!list.length) return null;
   const dur = await ytDurations(prev);
   const videos = list.map(v => ({
