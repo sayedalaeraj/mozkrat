@@ -542,6 +542,17 @@ function renderHomeSections() {
     blocks.push(sectionHTML('الفيديوهات', cards, 'data-home-vid="1"', vids.length));
   }
 
+  const tts = DATA.tiktok || [];
+  if (tts.length) {
+    const cards = tts.slice(0, 4).map(x => `
+      <a class="card" href="${TIKTOK}/video/${esc(x.id)}" target="_blank" rel="noopener">
+        <span class="tgthumb"><img loading="lazy" src="${esc(x.c)}" alt=""></span>
+        <span class="card-body"><span class="card-title">${esc(x.t)}</span>
+        <span class="card-meta"><span class="tag kind">تيك توك</span></span></span>
+      </a>`).join('');
+    blocks.push(sectionHTML('تيك توك', cards, 'data-home-tt="1"', tts.length));
+  }
+
   const tgs = DATA.tg || [];
   if (tgs.length) {
     const cards = tgs.slice().reverse().slice(0, 4).map(p => `
@@ -572,6 +583,8 @@ function renderHomeSections() {
   });
   const vd = $('[data-home-vid]', box);
   if (vd) vd.addEventListener('click', () => { setVidSource('yt'); go('vid'); });
+  const tth = $('[data-home-tt]', box);
+  if (tth) tth.addEventListener('click', () => { setVidSource('tt'); go('vid'); });
   const tg = $('[data-home-tg]', box);
   if (tg) tg.addEventListener('click', () => { setVidSource('tg'); go('vid'); });
 }
