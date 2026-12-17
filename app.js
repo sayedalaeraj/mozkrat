@@ -59,12 +59,13 @@ function toGroups(items) {
     const key = it.p || it.t;
     let g = map.get(key);
     if (!g) {
-      g = { key, t: it.t, p: it.p || '', g: it.g || '', term: it.term || '', k: it.k || '', d: it.d || '', img: it.img || '', files: [], post: true };
+      g = { key, t: it.t, p: it.p || '', g: it.g || '', term: it.term || '', k: it.k || '', d: it.d || '', img: it.img || '', ex: it.ex || '', files: [], post: true };
       map.set(key, g);
     }
     if (!g.g && it.g) g.g = it.g;
     if (!g.k && it.k) g.k = it.k;
     if (!g.term && it.term) g.term = it.term;
+    if (!g.ex && it.ex) g.ex = it.ex;
     if (it.fid) { g.files.push({ fid: it.fid, lab: it.lab || 'ملف PDF', pages: it.pages || 0 }); g.post = false; }
     if (it.url) { g.files.push({ url: it.url, lab: it.lab || 'ملف PDF', pages: it.pages || 0 }); g.post = false; }
   }
@@ -519,6 +520,7 @@ function renderItem(g) {
     <h1 class="item-title">${esc(g.t)}</h1>
     <div class="tags">${tags}</div>
     ${bits.length ? `<p class="lead">${esc(bits.join(' · '))}</p>` : ''}
+    ${g.ex ? `<p class="item-ex">${esc(g.ex)}</p>` : ''}
     ${labs.length ? `<p class="lead">${labs.map(esc).join('<br>')}</p>` : ''}
     ${n ? `<h2 class="item-sec">الملفات (${AR_NUM(n)})</h2><div class="file-list">${files}</div>` : ''}
     <div class="item-cta">

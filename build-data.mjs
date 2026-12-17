@@ -36,6 +36,15 @@ const GRADES = [
   ['تالتة ثانوي', ['تالت[هة]\\s*ثانوي', 'ثالث[هة]\\s*ثانوي']],
 ];
 
+const excerptOf = html => {
+  const text = clean(html).replace(/\s+/g, ' ').trim();
+  if (!text) return '';
+  let out = text.slice(0, 460);
+  const cut = out.lastIndexOf(' ');
+  if (cut > 320) out = out.slice(0, cut);
+  return out.replace(/[\s،,.:;-]+$/, '') + '…';
+};
+
 const kindOf = t => {
   const n = norm(t);
   if (n.indexOf('تقييم') > -1) return 'تقييمات وزارية';
@@ -74,9 +83,10 @@ function parseEntries(entries) {
         .replace(/[—\-|]/g, ' ').replace(/\s+/g, ' ').trim();
       files.push({ fid: fm[1], lab: lab || 'ملف PDF', pages: 0 });
     }
-    if (kind || grade) articles.push({ t: title, u: url, d: date, img: thumb, k: kind, g: grade, term });
-    if (files.length) files.forEach(f => items.push({ t: title, p: url, g: grade, term, k: kind || 'ملازم', fid: f.fid, lab: f.lab, pages: 0, d: date, img: thumb }));
-    else if (kind || grade) items.push({ t: title, p: url, g: grade, term, k: kind || 'مقالات تعليمية', fid: '', lab: '', pages: 0, d: date, img: thumb, type: 'post' });
+    const ex = excerptOf(html);
+    if (kind || grade) articles.push({ t: title, u: url, d: date, img: thumb, k: kind, g: grade, term, ex });
+    if (files.length) files.forEach(f => items.push({ t: title, p: url, g: grade, term, k: kind || 'ملازم', fid: f.fid, lab: f.lab, pages: 0, d: date, img: thumb, ex }));
+    else if (kind || grade) items.push({ t: title, p: url, g: grade, term, k: kind || 'مقالات تعليمية', fid: '', lab: '', pages: 0, d: date, img: thumb, type: 'post', ex });
   }
   return { items, articles };
 }
