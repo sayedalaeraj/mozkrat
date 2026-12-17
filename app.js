@@ -5,7 +5,7 @@ const SITE = 'https://akhbaronasayed.blogspot.com/';
 const CHANNEL = 'https://www.youtube.com/@mathematicsexplanation';
 const TIKTOK = 'https://www.tiktok.com/@sayed11yasser';
 const WA = 'https://wa.me/201140166196?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85+%D8%B9%D9%84%D9%8A%D9%83%D9%85+%D8%A3%D8%B3%D8%AA%D8%A7%D8%B0+%D8%A7%D9%84%D8%B3%D9%8A%D8%AF%D8%8C+%D8%AC%D8%A7%D9%8A+%D9%85%D9%86+%D8%AA%D8%B7%D8%A8%D9%8A%D9%82+%C2%AB%D9%85%D8%B0%D9%83%D8%B1%D8%A9+%D8%A7%D9%84%D8%AA%D9%81%D9%88%D9%82%C2%BB+%D9%88%D8%B9%D8%A7%D9%8A%D8%B2+%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1+%D8%B9%D9%86+%D8%A7%D9%84%D9%85%D8%B0%D9%83%D8%B1%D8%A7%D8%AA+%D9%88%D8%A7%D9%84%D9%86%D9%85%D8%A7%D8%B0%D8%AC.';
-const VERSION = '1.4';
+const VERSION = '1.5';
 const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const GRADE_ORDER = ['أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي',
   'أولى إعدادي','تانية إعدادي','تالتة إعدادي','أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
@@ -15,6 +15,9 @@ let DATA = { items: [], articles: [], videos: [], tiktok: [], tg: [], built: '' 
 let GROUPS = [];
 let state = { tab: 'home', q: '', grade: '', kind: '', vid: 'yt', rev: false, term: '', gterm: '' };
 let deferredPrompt = null;
+let SEEN_D = '';            /* آخر تاريخ محتوى رآه المستخدم — للشارة والإشعارات */
+const NOTIF_KEY = 'mt_seen';
+const NOTIF_ON = 'mt_notif';
 
 const $ = (s, r) => (r || document).querySelector(s);
 const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
@@ -684,6 +687,7 @@ function cardHTML(g, feed) {
   if (g.k) meta.push(`<span class="tag kind">${esc(g.k)}</span>`);
   if (isPdf) meta.push(`<span class="tag">${n > 1 ? AR_NUM(n) + ' ملفات PDF' : 'PDF'}</span>`);
   else meta.push(`<span class="tag">مقال على الموقع</span>`);
+  if (SEEN_D && g.d && g.d > SEEN_D) meta.push('<span class="tag new">جديد</span>');
   return `<button class="card" data-key="${esc(g.key)}">
     <span class="card-ico ${isPdf ? '' : 'post'}">${isPdf ? ICO.pdf : ICO.post}</span>
     <span class="card-body">
@@ -1303,6 +1307,81 @@ function initTikTok() {
   });
 }
 
+/* ---------- إشعارات المحتوى الجديد (بدون سيرفر: فحص + إشعار محلي) ---------- */
+function seenLoad() {
+  try { return JSON.parse(localStorage.getItem(NOTIF_KEY) || 'null') || null; } catch (e) { return null; }
+}
+function seenSave(o) { try { localStorage.setItem(NOTIF_KEY, JSON.stringify(o)); } catch (e) { } }
+function notifEnabled() { try { return localStorage.getItem(NOTIF_ON) === '1'; } catch (e) { return false; } }
+function notifSet(on) { try { localStorage.setItem(NOTIF_ON, on ? '1' : '0'); } catch (e) { } }
+
+function latestOf() {
+  const items = DATA.items || [], vids = DATA.videos || [], tgs = DATA.tg || [];
+  return {
+    item: items.reduce((m, x) => (x.d && x.d > m ? x.d : m), ''),
+    video: vids.reduce((m, x) => (x.id && Number(x.id) > Number(m || 0) ? String(x.id) : m), ''),
+    tg: tgs.reduce((m, x) => (x.id && Number(x.id) > Number(m || 0) ? String(x.id) : m), ''),
+    at: Date.now()
+  };
+}
+
+async function showLocalNotif(title, body) {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification(title, { body, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'ar', dir: 'rtl', data: { url: './' } });
+    return true;
+  } catch (e) {
+    try { new Notification(title, { body, icon: 'icon-192.png' }); return true; } catch (e2) { return false; }
+  }
+}
+
+function updateNotifUI() {
+  const b = $('#notifBtn'), st = $('#notifState');
+  if (!b) return;
+  const on = notifEnabled() && (typeof Notification !== 'undefined') && Notification.permission === 'granted';
+  b.classList.toggle('on', !!on);
+  if (st) {
+    if (!('Notification' in window)) st.textContent = 'المتصفح ده مش بيدعم الإشعارات';
+    else if (Notification.permission === 'denied') st.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح';
+    else st.textContent = on ? 'مفعّلة — هيوصلك تنبيه بأي جديد' : 'اضغط للتفعيل — خبر أو فيديو أو منشور جديد';
+  }
+}
+
+/* بيقارن اللي وصل جديد بآخر مرة فتح، وبيبعت إشعار لو فيه جديد */
+function checkNewContent() {
+  const cur = latestOf();
+  const prev = seenLoad();
+  if (!prev) { seenSave(cur); SEEN_D = ''; return; }
+  SEEN_D = prev.item || '';
+  const items = (DATA.items || []).filter(x => x.d && prev.item && x.d > prev.item).length;
+  const vids = (DATA.videos || []).filter(x => x.id && Number(x.id) > Number(prev.video || 0)).length;
+  const tgs = (DATA.tg || []).filter(x => x.id && Number(x.id) > Number(prev.tg || 0)).length;
+  const bits = [];
+  if (items) bits.push(AR_NUM(items) + ' ملف جديد');
+  if (vids) bits.push(AR_NUM(vids) + ' فيديو جديد');
+  if (tgs) bits.push(AR_NUM(tgs) + ' منشور جديد');
+  if (bits.length && notifEnabled() && Notification.permission === 'granted') {
+    showLocalNotif('مذكرة التفوق — جديد', bits.join(' · '));
+  }
+  seenSave(cur);
+}
+
+function initNotif() {
+  const b = $('#notifBtn');
+  if (b) b.addEventListener('click', async () => {
+    if (!('Notification' in window)) { toast('المتصفح ده مش بيدعم الإشعارات'); return; }
+    if (Notification.permission === 'denied') { toast('الإشعارات مرفوضة — فعّلها من إعدادات المتصفح'); return; }
+    if (notifEnabled()) { notifSet(false); updateNotifUI(); toast('الإشعارات اتقفلت'); return; }
+    const p = await Notification.requestPermission();
+    if (p === 'granted') {
+      notifSet(true);
+      updateNotifUI();
+      showLocalNotif('تم تفعيل الإشعارات', 'هيوصلك تنبيه أول ما ينزل خبر أو فيديو أو منشور جديد.');
+    } else { updateNotifUI(); }
+  });
+  updateNotifUI();
+}
+
 function initTheme() {
   const KEY = 'mt_theme';
   const apply = t => {
@@ -1312,13 +1391,32 @@ function initTheme() {
   let saved = '';
   try { saved = localStorage.getItem(KEY) || ''; } catch (e) { }
   if (!saved) { try { saved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { saved = 'light'; } }
-  apply(saved);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const paint = t => {
+    apply(t);
+    if (meta) meta.setAttribute('content', t === 'dark' ? '#0d1a14' : '#0B3D2E');
+    const b = $('#themeBtn');
+    if (b) {
+      const dark = t === 'dark';
+      b.setAttribute('aria-label', dark ? 'الوضع النهاري' : 'الوضع الليلي');
+      b.setAttribute('title', dark ? 'الوضع النهاري' : 'الوضع الليلي');
+      b.classList.toggle('on', dark);
+    }
+  };
+  paint(saved);
+  /* لو المستخدم مختارش بنفسه، بنتبع إعداد النظام لحظة بلحظة */
+  try {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onSys = e => { let s2 = ''; try { s2 = localStorage.getItem(KEY) || ''; } catch (er) { } if (!s2) paint(e.matches ? 'dark' : 'light'); };
+    if (mq.addEventListener) mq.addEventListener('change', onSys);
+    else if (mq.addListener) mq.addListener(onSys);
+  } catch (e) { }
   const btn = $('#themeBtn');
   if (!btn) return;
   btn.addEventListener('click', () => {
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
     const next = dark ? 'light' : 'dark';
-    apply(next);
+    paint(next);
     try { localStorage.setItem(KEY, next); } catch (e) { }
   });
 }
@@ -1332,10 +1430,11 @@ function initSW() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW'].forEach(fn => {
+  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif'].forEach(fn => {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
   });
   loadData().then(() => {
+    try { checkNewContent(); renderAll(); } catch (e) { }
     const p = new URLSearchParams(location.search).get('tab');
     if (p && document.getElementById('view-' + p)) go(p);
     if (navigator.onLine) refreshFromBlog();

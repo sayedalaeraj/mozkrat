@@ -370,3 +370,10 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .lf-thumb img{width:100%;height:100%;object-fit:cover}
 .lf-thumb.ph{background:linear-gradient(150deg,#eef6f0,#e2efe6);border-color:#dcebe0}
 .lf-thumb.ph svg{width:26px;height:26px}
+
+/* ---------- شارة «جديد» ---------- */
+.tag.new{background:#e8f7ee;color:#116b3f;border:1px solid #bfe6cf}
+[data-theme="dark"] .tag.new{background:#14301f;color:#8fe0b0;border-color:#22503a}
+.row-ico.bell{background:linear-gradient(150deg,#eef6f0,#e2efe6);color:var(--brand-2)}
+[data-theme="dark"] .row-ico.bell{background:#1d2a24;color:#8fe0b0}
+#notifBtn.on .row-ico.bell{background:linear-gradient(150deg,#f8f0d6,#f2e4b6);color:#7a5f0a}
