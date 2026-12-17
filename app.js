@@ -495,10 +495,12 @@ function openItem(g) {
 function renderItem(g) {
   const n = g.files ? g.files.length : 0;
   const bits = [];
-  if (n) bits.push(n === 1 ? 'ملف PDF' : AR_NUM(n) + ' ملفات PDF');
-  const pages = n === 1 && g.files[0].pages ? g.files[0].pages : 0;
-  if (pages) bits.push(AR_NUM(pages) + ' صفحة');
-  if (g.d) bits.push(fmtDate(g.d));
+  if (n) {
+    bits.push(n === 1 ? 'ملف PDF' : AR_NUM(n) + ' ملفات PDF');
+    const pages = n === 1 && g.files[0].pages ? g.files[0].pages : 0;
+    if (pages) bits.push(AR_NUM(pages) + ' صفحة');
+    if (g.d) bits.push(fmtDate(g.d));
+  }
 
   const labs = Array.from(new Set((g.files || []).map(f => (f.lab || '').trim()).filter(Boolean)));
 
