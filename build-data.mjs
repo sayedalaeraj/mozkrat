@@ -9,6 +9,7 @@ const CHANNEL_ID = 'UC1Zn4Q2_3b_af_LYBshjEQg';
 const FEED_PAGE = n => SITE + 'feeds/posts/default?alt=json&max-results=150&start-index=' + n;
 const PAGES_PAGE = n => SITE + 'feeds/pages/default?alt=json&max-results=150&start-index=' + n;
 const RSS = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL_ID;
+const TG = 'https://t.me/s/akhbarona_sayed';
 const OUT = new URL('./data.json', import.meta.url);
 const VOUT = new URL('./version.json', import.meta.url);
 
@@ -125,6 +126,32 @@ async function getText(url, tries = 3) {
   return null;
 }
 
+function parseTelegram(htmlText) {
+  if (!htmlText) return [];
+  const out = [];
+  const blocks = htmlText.split('<div class="tgme_widget_message_wrap').slice(1);
+  for (const b of blocks) {
+    const idm = /data-post="akhbarona_sayed\/(\d+)"/.exec(b);
+    if (!idm) continue;
+    const tm = /<time[^>]*datetime="([^"]+)"/.exec(b);
+    const txt = /<div class="tgme_widget_message_text[^"]*"[^>]*>([\s\S]*?)<\/div>/.exec(b);
+    let text = txt ? txt[1].replace(/<br\s*\/?>/g, '\n') : '';
+    text = decode(text.replace(/<[^>]+>/g, '')).replace(/[ \t]+/g, ' ').trim();
+    const ph = /class="tgme_widget_message_photo_wrap[\s\S]{0,400}?background-image:url\('([^']+)'\)/.exec(b);
+    let img = ph ? ph[1] : '';
+    if (img.startsWith('//')) img = 'https:' + img;
+    if (img.indexOf('telegram.org/img/emoji') > -1) img = '';
+    out.push({
+      id: idm[1],
+      d: ((tm && tm[1]) || '').slice(0, 10),
+      t: ((tm && tm[1]) || ''),
+      x: text.slice(0, 900),
+      img
+    });
+  }
+  return out;
+}
+
 const decode = s => (s || '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&#(\d+);/g, (_, d) => String.fromCharCode(+d));
 
@@ -177,6 +204,7 @@ if (!parsed || parsed.items.length < 5) {
 }
 
 const rssVideos = parseRSS(await getText(RSS));
+const tgPosts = parseTelegram(await getText(TG));
 
 const keyOf = i => (i.p || '') + '|' + (i.fid || '') + '|' + (i.t || '');
 const manual = (old.items || []).filter(i => !i.p);
@@ -195,11 +223,12 @@ const articles = (parsed ? parsed.articles : (old.articles || []))
   .slice().sort((a, b) => (b.d || '').localeCompare(a.d || '')).slice(0, 60);
 
 const videos = (rssVideos.length ? rssVideos : (old.videos || [])).slice(0, 15);
+const tg = (tgPosts.length ? tgPosts : (old.tg || [])).slice(-40);
 
 /* لو المحتوى نفسه ما اتغيرش، بنسيب تاريخ آخر تحديث زي ما هو
    عشان الملف ما يتغيرش ويتعمل كوميت كل 6 ساعات من غير داعي */
 const sig = d => JSON.stringify([d.items, d.articles, d.videos, d.tiktok]);
-const newBody = { items, articles, videos, tiktok: old.tiktok || [] };
+const newBody = { items, articles, videos, tg, tiktok: old.tiktok || [] };
 const unchanged = old.items && sig({ ...old, ...newBody }) === sig(old);
 
 const data = {
@@ -209,13 +238,14 @@ const data = {
   site: SITE,
   channel: 'https://www.youtube.com/@mathematicsexplanation',
   items, articles, videos,
+  tg,
   tiktok: old.tiktok || [],
 };
 
 await writeFile(OUT, JSON.stringify(data, null, 0) + '\n', 'utf8');
 
 /* بصمة صغيرة جدًا: التطبيق بيسأل عليها كل ٥ ثواني ويعمل سحب للبيانات بس لو اتغيرت */
-const fp = createHash('sha1').update(JSON.stringify([items, articles, videos, data.tiktok])).digest('hex').slice(0, 12);
+const fp = createHash('sha1').update(JSON.stringify([items, articles, videos, data.tiktok, tg])).digest('hex').slice(0, 12);
 await writeFile(VOUT, JSON.stringify({ v: fp, t: data.builtAt }) + '\n', 'utf8');
 console.log(JSON.stringify({ unchanged, 
   items: items.length, articles: articles.length, videos: videos.length,

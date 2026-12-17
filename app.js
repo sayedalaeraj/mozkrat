@@ -11,7 +11,7 @@ const GRADE_ORDER = ['أولى ابتدائي','تانية ابتدائي','تا
   'أولى إعدادي','تانية إعدادي','تالتة إعدادي','أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
 const KIND_ORDER = ['كتب الوزارة','مذكرات وملازم','نماذج امتحانات','تقييمات وزارية','حل الكتب'];
 
-let DATA = { items: [], articles: [], videos: [], tiktok: [], built: '' };
+let DATA = { items: [], articles: [], videos: [], tiktok: [], tg: [], built: '' };
 let GROUPS = [];
 let state = { tab: 'home', q: '', grade: '', kind: '', vid: 'yt', rev: false };
 let deferredPrompt = null;
@@ -89,7 +89,7 @@ const itemKey = i => (i.p || '') + '|' + (i.fid || '') + '|' + (i.t || '');
 const artKey = a => a.u || a.t || '';
 
 function sigOf(d) {
-  try { return JSON.stringify([d.items || [], d.articles || [], d.videos || [], d.tiktok || []]); }
+  try { return JSON.stringify([d.items || [], d.articles || [], d.videos || [], d.tiktok || [], d.tg || []]); }
   catch (e) { return ''; }
 }
 
@@ -253,6 +253,7 @@ function applyData(d) {
     articles: Array.isArray(d.articles) ? d.articles : [],
     videos: Array.isArray(d.videos) ? d.videos : [],
     tiktok: Array.isArray(d.tiktok) ? d.tiktok : [],
+    tg: Array.isArray(d.tg) ? d.tg : [],
     built: d.built || '',
   };
   DATA.items = DATA.items.slice().sort(byDate);
@@ -409,6 +410,7 @@ function renderVideos() {
         <div class="card-meta"><span class="tag">${esc(fmtDate(x.d))}</span></div>
       </div>
     </a>`).join('');
+  renderTg();
   setVidSource(state.vid);
 }
 
@@ -430,18 +432,54 @@ function renderTikTok() {
   if (all) all.innerHTML = t.map(ttCard).join('');
 }
 
+function renderTg() {
+  const list = DATA.tg || [];
+  const gl = $('#tgList');
+  if (!gl) return;
+  gl.innerHTML = list.slice().reverse().map(p => {
+    const line = (p.x || '').split('\n')[0].slice(0, 120);
+    return `<button class="card" data-tgid="${esc(p.id)}">
+      ${p.img ? `<span class="tgthumb"><img loading="lazy" src="${esc(p.img)}" alt=""></span>` : ''}
+      <span class="card-body">
+        <span class="card-title">${esc(line || 'منشور على تليجرام')}</span>
+        <span class="card-meta"><span class="tag kind">تليجرام</span>${p.d ? `<span class="tag">${esc(fmtDate(p.d))}</span>` : ''}</span>
+      </span>
+    </button>`;
+  }).join('');
+  $$('[data-tgid]', gl).forEach(el => el.addEventListener('click', () => {
+    const p = list.find(x => x.id === el.dataset.tgid);
+    if (p) openTg(p);
+  }));
+}
+
+function openTg(p) {
+  state.prevTab = (state.tab === 'item' ? 'vid' : state.tab) || 'vid';
+  const g = {
+    key: 'tg' + p.id,
+    t: (p.x || '').split('\n')[0].slice(0, 160) || 'منشور على تليجرام',
+    p: 'https://t.me/akhbarona_sayed/' + p.id,
+    ex: p.x || '',
+    d: p.d || '',
+    k: 'تليجرام', g: '', term: '',
+    files: [], tg: true,
+  };
+  renderItem(g);
+  go('item');
+}
+
 function setVidSource(src) {
   state.vid = src;
   $$('#srcChips .chip').forEach(b => b.classList.toggle('on', b.dataset.src === src));
-  const isYt = src === 'yt';
-  const vl = $('#vidList'), tl = $('#ttList'), cnt = $('#vidCount'), lead = $('#vidLead');
+  const isYt = src === 'yt', isTg = src === 'tg';
+  const vl = $('#vidList'), tl = $('#ttList'), gl = $('#tgList'), cnt = $('#vidCount'), lead = $('#vidLead');
   if (vl) vl.hidden = !isYt;
-  if (tl) tl.hidden = isYt;
-  const n = isYt ? (DATA.videos || []).length : (DATA.tiktok || []).length;
-  if (cnt) cnt.textContent = n ? AR_NUM(n) + ' فيديو' : '';
+  if (tl) tl.hidden = src !== 'tt';
+  if (gl) gl.hidden = !isTg;
+  const n = isYt ? (DATA.videos || []).length : (isTg ? (DATA.tg || []).length : (DATA.tiktok || []).length);
+  if (cnt) cnt.textContent = n ? AR_NUM(n) + (isTg ? ' منشور' : ' فيديو') : '';
   if (lead) lead.textContent = isYt
     ? 'شرح وحلول على قناة الأستاذ السيد الأعرج على يوتيوب.'
-    : 'مقاطع قصيرة من حساب الأستاذ السيد الأعرج على تيك توك.';
+    : (isTg ? 'آخر منشورات قناة أخبارنا على تليجرام.' : 'مقاطع قصيرة من حساب الأستاذ السيد الأعرج على تيك توك.');
   const a = $('#vidAll');
   if (a) {
     a.href = isYt ? CHANNEL : TIKTOK;
@@ -559,9 +597,11 @@ function renderItem(g) {
     ${labs.length ? `<p class="lead">${labs.map(esc).join('<br>')}</p>` : ''}
     ${n ? `<h2 class="item-sec">الملفات (${AR_NUM(n)})</h2><div class="file-list">${files}</div>` : ''}
     <div class="item-cta">
-      ${g.p
-        ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">لاستكمال القراءة والتحميل — اقرأ الباقي على الموقع</a>`
-        : `<p class="lead">مفيش صفحة على الموقع — حمّل الملف من القائمة</p>`}
+      ${g.tg
+        ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">افتح على تليجرام</a>`
+        : (g.p
+          ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">لاستكمال القراءة والتحميل — اقرأ الباقي على الموقع</a>`
+          : `<p class="lead">مفيش صفحة على الموقع — حمّل الملف من القائمة</p>`)}
     </div>`;
   const back = $('#itemBack');
   if (back) back.onclick = () => go(state.prevTab || 'lib');
