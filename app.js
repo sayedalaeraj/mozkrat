@@ -479,10 +479,27 @@ function cardHTML(g, feed) {
   </button>`;
 }
 
+function fileUrl(f) {
+  return f.url ? f.url : 'https://drive.google.com/file/d/' + f.fid + '/view';
+}
+
+/* الضغط على المادة بيفتح الملف على طول.
+   لو المادة فيها أكتر من ملف، بنعرض قائمة الملفات عشان يختار. */
+function openItem(g) {
+  if (!g) return;
+  if (g.files && g.files.length === 1) {
+    window.open(fileUrl(g.files[0]), '_blank', 'noopener');
+    return;
+  }
+  if (g.files && g.files.length > 1) { openSheet(g); return; }
+  if (g.p) { window.open(g.p, '_blank', 'noopener'); return; }
+  openSheet(g);
+}
+
 function bindCards(root) {
   $$('.card', root).forEach(el => el.addEventListener('click', () => {
     const g = GROUPS.find(x => x.key === el.dataset.key);
-    if (g) openSheet(g);
+    if (g) openItem(g);
   }));
 }
 
@@ -518,7 +535,7 @@ function openSheet(g) {
       ${g.p ? `<a class="btn btn-line" href="${esc(g.p)}" target="_blank" rel="noopener">افتح المقال على الموقع</a>` : ''}
       <button class="btn btn-gold" id="sheetShare">شارك</button>
     </div>
-    ${files ? '<p class="sheet-note">الملفات محفوظة على جوجل درايف وبتفتح بضغطة. لو الملف مش بيفتح، جرّب من المتصفح أو تواصل واتساب.</p>' : ''}`;
+    ${files ? '<p class="sheet-note">اختار الملف اللي عايزه — بيفتح على طول.</p>' : ''}`;
   const sh = $('#sheetShare');
   if (sh) sh.addEventListener('click', () => shareItem(g));
   $('#sheet').hidden = false;
