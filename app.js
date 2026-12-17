@@ -625,17 +625,18 @@ function renderFilters() {
   }));
 
   /* فلتر الترم — بيشتغل مع الصف والقسم */
-  const terms = { first: 0, second: 0, none: 0 };
+  const terms = { first: 0, second: 0, review: 0 };
   GROUPS.forEach(g => {
     if (g.term === 'الترم الأول') terms.first++;
     else if (g.term === 'الترم الثاني') terms.second++;
-    else terms.none++;
+    else terms.review++;
   });
   const tc = $('#termChips');
   if (tc) {
-    const tchips = [`<button class="chip term${state.term ? '' : ' on'}" data-term="">كل الترمين</button>`];
+    const tchips = [`<button class="chip term${state.term ? '' : ' on'}" data-term="">الكل</button>`];
     if (terms.first) tchips.push(`<button class="chip term${state.term === 'الترم الأول' ? ' on' : ''}" data-term="الترم الأول">الترم الأول ${AR_NUM(terms.first)}</button>`);
     if (terms.second) tchips.push(`<button class="chip term${state.term === 'الترم الثاني' ? ' on' : ''}" data-term="الترم الثاني">الترم الثاني ${AR_NUM(terms.second)}</button>`);
+    if (terms.review) tchips.push(`<button class="chip term${state.term === 'review' ? ' on' : ''}" data-term="review">مراجعة ${AR_NUM(terms.review)}</button>`);
     tc.innerHTML = tchips.join('');
     $$('.chip', tc).forEach(b => b.addEventListener('click', () => {
       state.term = b.dataset.term; renderFilters(); renderLib();
@@ -648,7 +649,8 @@ function filtered() {
   return GROUPS.filter(g => {
     if (state.grade && g.g !== state.grade) return false;
     if (state.kind && g.k !== state.kind) return false;
-    if (state.term === 'none' ? !!g.term : (state.term && g.term !== state.term)) return false;
+    if (state.term === 'review') { if (g.term) return false; }
+    else if (state.term && g.term !== state.term) return false;
     if (state.rev && !g.rev) return false;
     if (!q) return true;
     const hay = norm(g.t + ' ' + g.g + ' ' + g.k + ' ' + g.term + ' ' + g.files.map(f => f.lab).join(' '));
@@ -858,7 +860,7 @@ function renderGrade() {
   const tabs = [];
   if (first.length) tabs.push(['first', 'الترم الأول', first.length]);
   if (second.length) tabs.push(['second', 'الترم الثاني', second.length]);
-  if (none.length) tabs.push(['none', 'الترمين', none.length]);
+  if (none.length) tabs.push(['none', 'مراجعة', none.length]);
   if (!state.gterm || !tabs.some(t => t[0] === state.gterm)) state.gterm = tabs.length ? tabs[0][0] : 'none';
 
   const box = $('#gradeTerms');
