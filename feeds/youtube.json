@@ -1,12 +1,20 @@
 {
  "version": 1,
- "generated_at": "2026-12-17T20:19:24+02:00",
+ "generated_at": "2026-12-18T17:06:24+02:00",
  "channel": {
   "handle": "@MathematicsExplanation",
   "url": "https://www.youtube.com/@mathematicsexplanation",
   "name": "السيد الأعرج"
  },
  "videos": [
+  {
+   "id": "UtQcXrr5EeM",
+   "url": "https://www.youtube.com/watch?v=UtQcXrr5EeM",
+   "title": "حل #تقييم_الأسبوع_15 رياضيات #أولى_إعدادي الترم الأول 2027 | 24 سؤالًا محلولًا بالكامل #السيد_الأعرج",
+   "published_at": "2026-12-18T16:30:12+02:00",
+   "thumbnail": "https://i.ytimg.com/vi/UtQcXrr5EeM/hqdefault.jpg",
+   "duration": "21:02"
+  },
   {
    "id": "M4-wN-9fMpA",
    "url": "https://www.youtube.com/watch?v=M4-wN-9fMpA",
@@ -110,14 +118,6 @@
    "published_at": "2026-09-29T11:00:06+02:00",
    "thumbnail": "https://i.ytimg.com/vi/K8lQUvbGoys/hqdefault.jpg",
    "duration": "9:06"
-  },
-  {
-   "id": "1BIOz0TohiE",
-   "url": "https://www.youtube.com/watch?v=1BIOz0TohiE",
-   "title": "لن تخاف من #الجذور بعد اليوم! #شرح #الأعداد_الحقيقية ببساطة | #السيد_الأعرج | #مذكرة_التفوق #رياضيات",
-   "published_at": "2026-09-10T11:00:05+02:00",
-   "thumbnail": "https://i.ytimg.com/vi/1BIOz0TohiE/hqdefault.jpg",
-   "duration": "8:43"
   }
  ]
 }
