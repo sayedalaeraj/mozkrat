@@ -109,13 +109,25 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-taqyimat.html</loc>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-2-taqyimat.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-2-taqyimat.html</loc>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-maqalat.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-3-maqalat.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-taqyimat.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -128,12 +140,6 @@
   </url>
   <url>
     <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-namazeg.html</loc>
-    <lastmod>2026-12-18</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-maqalat.html</loc>
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -167,6 +173,30 @@
     <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/i/hl-ktab-altqyymat-waladaat-ryadyat-alsf-althany-b0dfe8.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/i/dftr-thdyr-alryadyat-alsf-althany-aleadady-altrm-c6b7d7.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/i/dftr-thdyr-alryadyat-alsf-alawl-aleadady-altrm-a-39c224.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/i/dftr-thdyr-alryadyat-alsf-althalth-aleadady-altr-34dfce.html</loc>
+    <lastmod>2026-12-18</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://sayedalaeraj.github.io/mozkrat/library/i/mragaa-hsab-almthlthat-kamla-ryadyat-alsf-alawl-0b132b.html</loc>
