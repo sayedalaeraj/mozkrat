@@ -1,7 +1,7 @@
 /* مذكرة التفوق — بناء data.json تلقائيًا
    المصادر: فيد مدونة أخبارنا (JSON) + RSS قناة يوتيوب
    يعمل من GitHub Actions كل 6 ساعات، ويمكن تشغيله يدويًا: node build-data.mjs */
-import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat, unlink } from 'node:fs/promises';
 import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 
@@ -268,10 +268,32 @@ const data = {
 /* ===== أغلفة تيك توك: بنولّد صورة tt-<id>.jpg لأي فيديو لسه مالهاش صورة ===== */
 const TT_EXTRA = ['7719873465179770133','7719696406763687188'];
 
+/* لقطة من الفيديو نفسه (أوضح من غلاف أول فريم اللي بيطلع أسود كتير) */
+async function coverFromFrame(id, outPath) {
+  const url = TT_MP4.get(String(id));
+  if (!url) return false;
+  const tmp = '/tmp/tt-frame-' + id + '.mp4';
+  try {
+    const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0', referer: 'https://www.tiktok.com/' } });
+    if (!r.ok) return false;
+    await writeFile(tmp, Buffer.from(await r.arrayBuffer()));
+  } catch (e) { return false; }
+  try { execSync('ffmpeg -v error -ss 3 -i "' + tmp + '" -frames:v 1 -q:v 2 "' + outPath + '" -y', { stdio: 'ignore' }); }
+  catch (e) { try { await unlink(tmp); } catch (e2) { } return false; }
+  try { await unlink(tmp); } catch (e) { }
+  try { const st = await stat(outPath); return st.size > 4000; } catch (e) { return false; }
+}
+
 async function ensureTTCover(id) {
   const file = 'tt-' + id + '.jpg';
   const p = new URL('./' + file, import.meta.url);
   try { await stat(p); return file; } catch (e) { }
+  if (await coverFromFrame(id, p.pathname)) {
+    const conv0 = `"${p.pathname}" -background white -alpha remove -alpha off -resize 486x648^ -gravity center -extent 486x648 -quality 86 "${p.pathname}"`;
+    try { execSync('magick ' + conv0, { stdio: 'ignore' }); }
+    catch (e) { try { execSync('convert ' + conv0, { stdio: 'ignore' }); } catch (e2) { } }
+    return file;
+  }
   const html = await getText('https://www.tiktok.com/@sayed11yasser/video/' + id, 1);
   if (!html) return null;
   const m = /"cover":"([^"]+)"/.exec(html);
@@ -290,13 +312,23 @@ async function ensureTTCover(id) {
   return file;
 }
 
+const TT_MP4 = new Map();
 async function discoverTikTokIds(limit) {
-  /* صفحة الـembed بترجّع قائمة الفيديوهات من غير جافاسكريبت — بنستخدمها لاكتشاف الجديد */
+  /* صفحة الـembed بترجّع قائمة الفيديوهات من غير جافاسكريبت — بنستخدمها لاكتشاف الجديد
+     وكمان بنلمّ رابط الفيديو (mp4) بتاع كل واحد عشان ناخد منه لقطة غلاف واضحة */
   const html = await getText('https://www.tiktok.com/embed/@sayed11yasser', 1);
   if (!html) return [];
   const ids = [...new Set([...html.matchAll(/video\/(\d{15,20})/g)].map(m => m[1]))];
   ids.sort((a, b) => Number(b) - Number(a));
-  return ids.slice(0, limit || 12);
+  const picked = ids.slice(0, limit || 12);
+  for (const id of picked) {
+    const at = html.indexOf('video/' + id);
+    if (at < 0) continue;
+    const seg = html.slice(at, at + 6000);
+    const vm = /<video[^>]*src="([^"]+)"/.exec(seg);
+    if (vm) TT_MP4.set(id, vm[1].replace(/&amp;/g, '&'));
+  }
+  return picked;
 }
 
 async function syncTikTokExtras() {
