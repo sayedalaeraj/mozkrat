@@ -33,7 +33,7 @@
 <link rel="icon" href="icon-192.png" sizes="192x192">
 <link rel="icon" href="icon-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=55">
+<link rel="stylesheet" href="styles.css?v=56">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -173,6 +173,14 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
     <div class="section-head"><h2>الصفوف</h2></div>
     <div class="chips" id="homeGrades"></div>
 
+    <div class="notif-banner" id="notifBanner" hidden>
+      <div class="nb-txt">
+        <strong>فعّل إشعارات التطبيق</strong>
+        <span>يوصلك تنبيه بأي مذكرة أو نموذج أو فيديو جديد — حتى والتطبيق مقفول.</span>
+      </div>
+      <button class="btn btn-dark" id="notifBannerBtn" type="button">تفعيل</button>
+      <button class="nb-x" id="notifBannerClose" type="button" aria-label="إغلاق">×</button>
+    </div>
     <div id="homeSections"></div>
 
     <div class="install-card" id="installCard" hidden>
@@ -428,7 +436,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
 
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
-<script src="app.js?v=55"></script>
+<script src="app.js?v=56"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];

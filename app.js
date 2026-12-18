@@ -1343,6 +1343,12 @@ function updateNotifUI() {
   const hasNotif = ('Notification' in window) || osReady();
   const on = (osOn || notifEnabled()) && hasNotif && (typeof Notification === 'undefined' || Notification.permission === 'granted');
   b.classList.toggle('on', !!on);
+  const banner = $('#notifBanner');
+  if (banner) {
+    let hide = false;
+    try { hide = localStorage.getItem('mt_notif_hide') === '1'; } catch (e) { }
+    banner.hidden = !!on || hide;
+  }
   const chromeBtn = $('#openChromeBtn');
   if (chromeBtn) chromeBtn.hidden = true;
   if (st) {
@@ -1447,6 +1453,14 @@ function initNotif() {
       updateNotifUI();
       showLocalNotif('تم تفعيل الإشعارات', 'هيوصلك تنبيه أول ما ينزل خبر أو فيديو أو منشور جديد.');
     } else { updateNotifUI(); }
+  });
+  const bb = $('#notifBannerBtn');
+  if (bb) bb.addEventListener('click', () => { const btn = $('#notifBtn'); if (btn) btn.click(); });
+  const bx = $('#notifBannerClose');
+  if (bx) bx.addEventListener('click', () => {
+    try { localStorage.setItem('mt_notif_hide', '1'); } catch (e) { }
+    const banner = $('#notifBanner'); if (banner) banner.hidden = true;
+    gaEvent('notif_banner_dismiss');
   });
   gaEvent('app_open');
   waitForOS(8000).then(os => { if (os) updateNotifUI(); });

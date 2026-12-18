@@ -391,3 +391,9 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 [data-theme="dark"] .footnav-col strong{color:#5ee39b}
 [data-theme="dark"] .footnav-col a{color:#b9cdc2}
 @media (max-width:380px){.footnav{grid-template-columns:1fr 1fr}}
+.notif-banner{position:relative;display:flex;align-items:center;gap:12px;justify-content:space-between;background:linear-gradient(135deg,#0f6b46,#128a58);color:#fff;border-radius:18px;padding:13px 40px 13px 14px;margin:14px 0 4px}
+.notif-banner .nb-txt strong{display:block;font-size:13.5px;margin-bottom:3px}
+.notif-banner .nb-txt span{display:block;font-size:11.5px;opacity:.9;line-height:1.5}
+.notif-banner .btn{background:#ffd34d;color:#1c2b22;border:none;padding:9px 16px;font-size:13px;white-space:nowrap}
+.notif-banner .nb-x{position:absolute;top:6px;left:8px;background:transparent;border:none;color:#fff;font-size:18px;line-height:1;opacity:.8;cursor:pointer;padding:4px}
+[data-theme="dark"] .notif-banner{background:linear-gradient(135deg,#12563b,#0f6b46)}
