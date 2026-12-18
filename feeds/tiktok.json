@@ -1,12 +1,20 @@
 {
  "version": 1,
- "generated_at": "2026-12-17T20:19:24+02:00",
+ "generated_at": "2026-12-18T12:49:46+02:00",
  "account": {
   "handle": "sayed11yasser",
   "url": "https://www.tiktok.com/@sayed11yasser",
   "name": "السيد الأعرج"
  },
  "videos": [
+  {
+   "id": "7720575652184788244",
+   "url": "https://www.tiktok.com/@sayed11yasser/video/7720575652184788244",
+   "title": "اليوم العالمي للغة العربية: 500 مليون بيتكلموها ومحدش عارف حكايتها في 18 ديسمبر 1973 قررت الأمم المتحدة إن العربية تبقى واحدة من 6 لغات رسمية في المنظمة، ومن 2012 بنحتفل بيها كل سنة. شعار 2026: اللغة العربية والتنوع الثقافي: الاحتفاء بالحوار والتفاهم. تابعونا على قناة اليوتيوب: https://www.youtube.com/@mathematicsexplanation مذكرات تعليمية: https://akhbaronasayed.blogspot.com/search/label/مذكرات%20تعليمية #اليوم_العالمي_للغة_العربية #اللغة_العربية #مذكرة_التفوق #السيد_الأعرج #العالم_في_دقائق #تعلم_كل_يوم",
+   "created_at": "2026-12-18T12:00:00+02:00",
+   "cover": "https://sayedalaeraj.github.io/mozkrat/tt-7720575652184788244.jpg",
+   "duration": 46
+  },
   {
    "id": "7719873465179770133",
    "url": "https://www.tiktok.com/@sayed11yasser/video/7719873465179770133",
@@ -86,6 +94,22 @@
    "created_at": "2026-12-11T12:18:16+02:00",
    "cover": "https://sayedalaeraj.github.io/mozkrat/tt-7717988755138809095.jpg",
    "duration": 425
+  },
+  {
+   "id": "7003492021885259013",
+   "url": "https://www.tiktok.com/@sayed11yasser/video/7003492021885259013",
+   "title": "وحشتيني يا جدتي @monaelshazly @m_ramdan @egyptiansniper5 #عادل_امام #جدتي #تيك_توك #توك_توك #عزاء",
+   "created_at": "2021-09-03T02:05:56+02:00",
+   "cover": "https://sayedalaeraj.github.io/mozkrat/tt-7003492021885259013.jpg",
+   "duration": 22
+  },
+  {
+   "id": "6998488309555039494",
+   "url": "https://www.tiktok.com/@sayed11yasser/video/6998488309555039494",
+   "title": "شجع مصر #منتخب_مصر #طوكيو #كأس_العالم @monaelshazly @roadto2022",
+   "created_at": "2021-08-20T14:28:59+02:00",
+   "cover": "https://sayedalaeraj.github.io/mozkrat/tt-6998488309555039494.jpg",
+   "duration": 27
   }
  ]
 }

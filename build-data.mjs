@@ -290,9 +290,20 @@ async function ensureTTCover(id) {
   return file;
 }
 
+async function discoverTikTokIds(limit) {
+  /* صفحة الـembed بترجّع قائمة الفيديوهات من غير جافاسكريبت — بنستخدمها لاكتشاف الجديد */
+  const html = await getText('https://www.tiktok.com/embed/@sayed11yasser', 1);
+  if (!html) return [];
+  const ids = [...new Set([...html.matchAll(/video\/(\d{15,20})/g)].map(m => m[1]))];
+  ids.sort((a, b) => Number(b) - Number(a));
+  return ids.slice(0, limit || 12);
+}
+
 async function syncTikTokExtras() {
   const list = data.tiktok || (data.tiktok = []);
-  for (const id of TT_EXTRA) {
+  const discovered = await discoverTikTokIds(12);
+  if (discovered.length) console.log('tiktok discovered: ' + discovered.length);
+  for (const id of [...new Set([...discovered, ...TT_EXTRA])]) {
     if (list.some(v => String(v.id) === id)) continue;
     const html = await getText('https://www.tiktok.com/@sayed11yasser/video/' + id, 1);
     if (!html) continue;
