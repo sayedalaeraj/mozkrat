@@ -377,3 +377,14 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .row-ico.bell{background:linear-gradient(150deg,#eef6f0,#e2efe6);color:var(--brand-2)}
 [data-theme="dark"] .row-ico.bell{background:#1d2a24;color:#8fe0b0}
 #notifBtn.on .row-ico.bell{background:linear-gradient(150deg,#f8f0d6,#f2e4b6);color:#7a5f0a}
+
+.footnav{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:26px 0 6px;padding:16px 14px;background:#fff;border:1px solid #e3ede7;border-radius:18px;text-align:start}
+.footnav-col strong{display:block;font-size:12.5px;color:#0f6b46;margin-bottom:8px}
+.footnav-col ul{list-style:none;margin:0;padding:0}
+.footnav-col li{margin:0 0 6px}
+.footnav-col a{color:#3d5a4c;font-size:12px;text-decoration:none;line-height:1.5}
+.footnav-col a:hover{text-decoration:underline}
+[data-theme="dark"] .footnav{background:#16211c;border-color:#24352c}
+[data-theme="dark"] .footnav-col strong{color:#5ee39b}
+[data-theme="dark"] .footnav-col a{color:#b9cdc2}
+@media (max-width:380px){.footnav{grid-template-columns:1fr 1fr}}
