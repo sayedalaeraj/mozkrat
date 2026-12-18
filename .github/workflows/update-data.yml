@@ -48,7 +48,7 @@ jobs:
             -H "Title: مذكرة التفوق" \
             -H "Tags: books" \
             --data-binary "جديد على مذكرة التفوق — افتح وشوف" \
-            https://ntfy.sh/mozkrat-tafawwq-7f3k9x || true
+            https://ntfy.sh/mozkrat-f801234d282af781f1f169e881c58998 || true
       - name: إشعار المشتركين بالجديد
         if: steps.commit.outputs.changed == 'true'
         env:
