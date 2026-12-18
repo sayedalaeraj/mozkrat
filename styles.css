@@ -313,6 +313,9 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 [data-theme="dark"] .chip.on{background:var(--brand-2);border-color:var(--brand-2);color:#fff}
 [data-theme="dark"] .chip.grade.on{background:var(--gold-soft);border-color:#4a3f16;color:#f2d98a}
 [data-theme="dark"] .tag{background:#1d2a24;border-color:#2a3a32;color:var(--ink-2)}
+[data-theme="dark"] .install-card{background:var(--card);border-color:#2a3a31}
+[data-theme="dark"] .install-card strong{color:var(--ink)}
+[data-theme="dark"] .install-card span{color:var(--ink-2)}
 [data-theme="dark"] .topbar,[data-theme="dark"] .tabbar{background:var(--card);border-color:var(--line)}
 [data-theme="dark"] .search-wrap input{background:transparent;color:var(--ink)}
 [data-theme="dark"] .empty{color:var(--muted)}
