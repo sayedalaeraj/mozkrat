@@ -1339,6 +1339,22 @@ async function showLocalNotif(title, body) {
 function updateNotifUI() {
   const b = $('#notifBtn'), st = $('#notifState');
   if (!b) return;
+  if (nativeApp()) {
+    let nOn = false;
+    try { nOn = !!window.MozkratNative.notifOn(); } catch (e) { }
+    b.classList.toggle('on', nOn);
+    const bn = $('#notifBanner');
+    if (bn) {
+      let hd = false;
+      try { hd = localStorage.getItem('mt_notif_hide') === '1'; } catch (e) { }
+      bn.hidden = nOn || hd;
+    }
+    const cb2 = $('#openChromeBtn'); if (cb2) cb2.hidden = true;
+    if (st) st.textContent = nOn
+      ? 'مفعّلة — هيوصلك تنبيه بأي جديد'
+      : 'مقفلة — دوس «تفعيل» واقبل الإذن عشان توصلك التنبيهات';
+    return;
+  }
   const osOn = osReady() && window.__OS.User.PushSubscription.optedIn;
   const hasNotif = ('Notification' in window) || osReady();
   const on = (osOn || notifEnabled()) && hasNotif && (typeof Notification === 'undefined' || Notification.permission === 'granted');
@@ -1396,6 +1412,11 @@ function inAppBrowser() {
   return /FBAN|FBAV|FB_IAB|Instagram|Line\/|WhatsApp|TikTok|Twitter|Snapchat|; wv\)/i.test(ua);
 }
 
+/* التطبيق الأندرويد (مذكرة التفوق) بيحط MozkratNative جوه الصفحة */
+function nativeApp() {
+  return !!(window.MozkratNative && typeof window.MozkratNative.notifOn === 'function');
+}
+
 function waitForOS(ms) {
   return new Promise(resolve => {
     const t0 = Date.now();
@@ -1415,6 +1436,13 @@ function osReady() {
 function initNotif() {
   const b = $('#notifBtn');
   if (b) b.addEventListener('click', async () => {
+    if (nativeApp()) {
+      let nOn = false;
+      try { nOn = !!window.MozkratNative.notifOn(); } catch (e) { }
+      if (nOn) { try { window.MozkratNative.testNotif(); } catch (e) { } toast('الإشعارات شغالة — بعتنالك تجربة'); }
+      else { try { window.MozkratNative.requestNotif(); } catch (e) { } setTimeout(updateNotifUI, 1200); }
+      return;
+    }
     /* لو OneSignal جاهز: اشتراك push حقيقي بيوصل والتطبيق مقفول */
     const os = await waitForOS(8000);
     if (!('Notification' in window) && !os) {

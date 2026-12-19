@@ -1,6 +1,6 @@
 /* مذكرة التفوق — service worker */
 importScripts('https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js');
-const CACHE = 'mozkrat-v59';
+const CACHE = 'mozkrat-v60';
 const SHELL = [
   './',
   'index.html',
