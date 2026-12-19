@@ -1355,9 +1355,12 @@ function updateNotifUI() {
       : 'مقفلة — دوس «تفعيل» واقبل الإذن عشان توصلك التنبيهات';
     return;
   }
-  const osOn = osReady() && window.__OS.User.PushSubscription.optedIn;
-  const hasNotif = ('Notification' in window) || osReady();
-  const on = (osOn || notifEnabled()) && hasNotif && (typeof Notification === 'undefined' || Notification.permission === 'granted');
+  const osOk = osReady();
+  const osOn = osOk && !!(window.__OS.User.PushSubscription.optedIn && window.__OS.User.PushSubscription.id);
+  const hasNotif = ('Notification' in window) || osOk;
+  const permOk = (typeof Notification === 'undefined') || Notification.permission === 'granted';
+  /* لو OneSignal شغال، الحالة الحقيقية هي وجود اشتراك فعلي — مش الإذن بس */
+  const on = (osOk ? osOn : notifEnabled()) && hasNotif && permOk;
   b.classList.toggle('on', !!on);
   const banner = $('#notifBanner');
   if (banner) {
@@ -1380,6 +1383,7 @@ function updateNotifUI() {
       if (chromeBtn) chromeBtn.hidden = false;
     }
     else if (typeof Notification !== 'undefined' && Notification.permission === 'denied') st.textContent = 'الإشعارات مرفوضة من إعدادات المتصفح';
+    else if (permOk && osOk && !osOn) st.textContent = 'الإذن موجود بس الاشتراك مش مكتمل — اضغط لتجديد الاشتراك';
     else st.textContent = on ? 'مفعّلة — هيوصلك تنبيه بأي جديد' : 'اضغط للتفعيل — خبر أو فيديو أو منشور جديد';
   }
 }
@@ -1456,7 +1460,12 @@ function initNotif() {
       try {
         await os.Notifications.requestPermission();
         await os.User.PushSubscription.optIn();
-        const subId = os.User.PushSubscription.id || '';
+        let subId = '';
+        for (let i = 0; i < 12; i++) {
+          subId = (os.User && os.User.PushSubscription && os.User.PushSubscription.id) || '';
+          if (subId) break;
+          await new Promise(r => setTimeout(r, 700));
+        }
         if (!subId) throw new Error('no subscription id');
         notifSet(true);
         updateNotifUI();
