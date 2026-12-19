@@ -1,12 +1,20 @@
 {
  "version": 1,
- "generated_at": "2026-12-18T17:06:24+02:00",
+ "generated_at": "2026-12-19T12:21:38+02:00",
  "channel": {
   "handle": "@MathematicsExplanation",
   "url": "https://www.youtube.com/@mathematicsexplanation",
   "name": "السيد الأعرج"
  },
  "videos": [
+  {
+   "id": "rxTTyMbFuUc",
+   "url": "https://www.youtube.com/watch?v=rxTTyMbFuUc",
+   "title": "حل النموذج الاسترشادي الثامن للوزارة كامل – #رياضيات #تالتة_إعدادي 2027 | سؤال بسؤال #السيد_الأعرج",
+   "published_at": "2026-12-19T12:00:06+02:00",
+   "thumbnail": "https://i.ytimg.com/vi/rxTTyMbFuUc/hqdefault.jpg",
+   "duration": "18:26"
+  },
   {
    "id": "UtQcXrr5EeM",
    "url": "https://www.youtube.com/watch?v=UtQcXrr5EeM",
@@ -70,14 +78,6 @@
    "published_at": "2026-12-10T12:00:11+02:00",
    "thumbnail": "https://i.ytimg.com/vi/xVgaftLSbpY/hqdefault.jpg",
    "duration": "22:52"
-  },
-  {
-   "id": "rxTTyMbFuUc",
-   "url": "https://www.youtube.com/watch?v=rxTTyMbFuUc",
-   "title": "حل النموذج الاسترشادي الثامن للوزارة كامل – #رياضيات #تالتة_إعدادي 2027 | سؤال بسؤال #السيد_الأعرج",
-   "published_at": "2026-12-08T23:25:40+02:00",
-   "thumbnail": "https://i.ytimg.com/vi/rxTTyMbFuUc/hqdefault.jpg",
-   "duration": null
   },
   {
    "id": "rqshim2_D68",
