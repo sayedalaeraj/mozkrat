@@ -32,7 +32,9 @@ jobs:
         run: |
           git config user.name "mozkrat-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json
+          for f in data.json posts.json; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في البيانات"
             echo "changed=false" >> "$GITHUB_OUTPUT"
