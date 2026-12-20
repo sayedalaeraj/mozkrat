@@ -1800,18 +1800,31 @@ function mountAdSlot(slot) {
   const z = AD_ZONES[0];
   if (!z || !z.key) return;
   slot.dataset.loaded = '1';
-  const box = document.createElement('div');
-  box.className = 'ad-frame';
-  box.style.width = z.width + 'px';
-  box.style.height = z.height + 'px';
-  slot.appendChild(box);
-  window.atOptions = { key: z.key, format: 'iframe', height: z.height, width: z.width, params: {} };
-  const sc = document.createElement('script');
-  sc.type = 'text/javascript';
-  sc.async = true;
-  sc.src = 'https://www.highperformanceformat.com/' + z.key + '/invoke.js';
-  sc.onerror = () => { slot.hidden = true; };
-  box.appendChild(sc);
+  /* بنحمّل كود الإعلان جوّه iframe معزول عشان document.write بتاع السكربت
+     ميمسحش الصفحة، وكمان الإعلان ياخد مقاسه بالظبط */
+  const frame = document.createElement('iframe');
+  frame.className = 'ad-frame';
+  frame.width = z.width;
+  frame.height = z.height;
+  frame.scrolling = 'no';
+  frame.loading = 'lazy';
+  frame.title = 'إعلان';
+  frame.setAttribute('aria-label', 'إعلان');
+  slot.appendChild(frame);
+  const cfg = JSON.stringify({ key: z.key, format: 'iframe', height: z.height, width: z.width, params: {} });
+  const src = 'https://www.highperformanceformat.com/' + z.key + '/invoke.js';
+  const html = '<!doctype html><html dir="rtl"><head><meta charset="utf-8">'
+    + '<meta name="viewport" content="width=' + z.width + ', initial-scale=1">'
+    + '<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>'
+    + '<scr' + 'ipt type="text/javascript">atOptions=' + cfg + ';</scr' + 'ipt>'
+    + '<scr' + 'ipt type="text/javascript" src="' + src + '"></scr' + 'ipt>'
+    + '</body></html>';
+  try {
+    const doc = frame.contentDocument;
+    doc.open();
+    doc.write(html);
+    doc.close();
+  } catch (e) { slot.hidden = true; }
 }
 
 function initAds() {
