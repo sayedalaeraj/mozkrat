@@ -5,7 +5,7 @@ const SITE = 'https://akhbaronasayed.blogspot.com/';
 const CHANNEL = 'https://www.youtube.com/@mathematicsexplanation';
 const TIKTOK = 'https://www.tiktok.com/@sayed11yasser';
 const WA = 'https://wa.me/201140166196?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85+%D8%B9%D9%84%D9%8A%D9%83%D9%85+%D8%A3%D8%B3%D8%AA%D8%A7%D8%B0+%D8%A7%D9%84%D8%B3%D9%8A%D8%AF%D8%8C+%D8%AC%D8%A7%D9%8A+%D9%85%D9%86+%D8%AA%D8%B7%D8%A8%D9%8A%D9%82+%C2%AB%D9%85%D8%B0%D9%83%D8%B1%D8%A9+%D8%A7%D9%84%D8%AA%D9%81%D9%88%D9%82%C2%BB+%D9%88%D8%B9%D8%A7%D9%8A%D8%B2+%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1+%D8%B9%D9%86+%D8%A7%D9%84%D9%85%D8%B0%D9%83%D8%B1%D8%A7%D8%AA+%D9%88%D8%A7%D9%84%D9%86%D9%85%D8%A7%D8%B0%D8%AC.';
-const VERSION = '1.6';
+const VERSION = '1.7';
 const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const GRADE_ORDER = ['أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي',
   'أولى إعدادي','تانية إعدادي','تالتة إعدادي','أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
@@ -101,7 +101,7 @@ function sigOf(d) {
 /* ---------- 1) data.json (الأكشن) ---------- */
 async function fetchData() {
   try {
-    const r = await fetch('data.json?t=' + Math.floor(Date.now() / 60000), { cache: 'no-cache' });
+    const r = await fetch('data.json?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return false;
     const d = await r.json();
     if (!d || !Array.isArray(d.items)) return false;
@@ -807,7 +807,7 @@ function loadPosts() {
     /* لو النسخة المخزنة لسه جديدة (أقل من ٣٠ دقيقة) مش بننزّل تاني */
     if (cached && cached.at && Date.now() - cached.at < 30 * 60 * 1000) return POSTS;
     try {
-      const r = await fetch('posts.json?t=' + Math.floor(Date.now() / 3600000), { cache: 'no-cache' });
+      const r = await fetch('posts.json?t=' + Date.now(), { cache: 'no-store' });
       if (!r.ok) return POSTS;
       const j = await r.json();
       if (!j || !j.posts || !Object.keys(j.posts).length) return POSTS;
@@ -1698,12 +1698,69 @@ function initTheme() {
   });
 }
 
+/* ---------- شريط «فيه تحديث» ---------- */
+function showUpdateBar() {
+  let bar = document.getElementById('updateBar');
+  if (bar) return bar;
+  bar = document.createElement('button');
+  bar.id = 'updateBar';
+  bar.type = 'button';
+  bar.textContent = 'فيه تحديث جديد للتطبيق — اضغط للتحديث';
+  bar.setAttribute('style', [
+    'position:fixed', 'left:50%', 'transform:translateX(-50%)',
+    'bottom:calc(env(safe-area-inset-bottom, 0px) + 78px)',
+    'z-index:9999', 'display:flex', 'align-items:center', 'justify-content:center',
+    'max-width:min(92vw,430px)', 'padding:12px 18px',
+    'border:0', 'border-radius:999px', 'cursor:pointer',
+    'background:#1b7f4b', 'color:#fff',
+    'font:600 14px/1.4 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif',
+    'box-shadow:0 8px 24px rgba(0,0,0,.28)', 'direction:rtl', 'text-align:center'
+  ].join(';'));
+  bar.addEventListener('click', () => {
+    bar.textContent = 'بنحدّث…';
+    try { location.reload(); } catch (e) { location.href = './'; }
+  });
+  (document.body || document.documentElement).appendChild(bar);
+  return bar;
+}
+
+/* ---------- Service Worker + التحديث التلقائي ---------- */
+const SW_CHECK_MS = 5 * 60 * 1000;   /* فحص إصدار جديد كل ٥ دقايق + كل مرة التطبيق يتفتح */
+
 function initSW() {
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => { });
-    });
-  }
+  if (!('serviceWorker' in navigator)) return;
+
+  let reloading = false;
+  const hadController = !!navigator.serviceWorker.controller;
+
+  /* إصدار جديد خد السيطرة: لو الشاشة مش ظاهرة نعمل تحديث فورًا، غير كده نعرض شريط */
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    if (document.hidden) { try { location.reload(); } catch (e) { } return; }
+    showUpdateBar();
+  });
+
+  /* لو المستخدم ساب التطبيق والشريط ظاهر: نحدّث واحنا بعيد */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && reloading) { try { location.reload(); } catch (e) { } }
+  });
+
+  window.addEventListener('load', async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+      if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
+      const check = () => {
+        if (document.hidden) return;
+        reg.update().catch(() => { });
+        if (reg.waiting && navigator.serviceWorker.controller) showUpdateBar();
+      };
+      check();                                   /* أول ما التطبيق يفتح */
+      setInterval(check, SW_CHECK_MS);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      window.addEventListener('online', check);
+    } catch (e) { }
+  });
 }
 
 document.addEventListener('DOMContentLoaded', () => {
