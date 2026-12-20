@@ -1794,6 +1794,9 @@ function initSW() {
 
 /* ---------- إعلانات Adsterra: بانرات فقط (بدون popup ولا interstitial) ---------- */
 const AD_ZONES = [{ key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 }];
+/* البانر دايمًا من الرابط المباشر، حتى لو التطبيق شغّال من ملفات محلية،
+   عشان شبكة الإعلانات تاخد referrer https حقيقي */
+const AD_BANNER_URL = 'https://sayedalaeraj.github.io/mozkrat/ads/320x50.html';
 
 function mountAdSlot(slot) {
   if (!slot || slot.dataset.loaded) return;
@@ -1810,18 +1813,20 @@ function mountAdSlot(slot) {
   frame.loading = 'lazy';
   frame.title = 'إعلان';
   frame.setAttribute('aria-label', 'إعلان');
-  frame.src = 'ads/320x50.html';
+  frame.src = AD_BANNER_URL;
   slot.appendChild(frame);
   /* الفحص: لو الإعلان ظهر بنشيل الإخفاء، ولو لسه فاضي بعد 30 ثانية بنخفي المكان */
   let tries = 0;
   const check = () => {
     tries++;
-    let filled = false;
+    let filled = false, unknown = false;
     try {
       const d = frame.contentDocument;
       const body = d && d.body;
       filled = !!(body && (body.querySelector('iframe') || body.querySelector('img') || body.querySelector('ins')));
-    } catch (e) { }
+    } catch (e) { unknown = true; }
+    /* لو مقدرناش نقرا محتوى الإطار (نطاق مختلف) بنسيب المكان ظاهر */
+    if (unknown) { slot.hidden = false; return; }
     if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
     if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
     setTimeout(check, 3000);
