@@ -1824,7 +1824,17 @@ function mountAdSlot(slot) {
     doc.open();
     doc.write(html);
     doc.close();
-  } catch (e) { slot.hidden = true; }
+  } catch (e) { slot.hidden = true; return; }
+  /* لو الإعلان ما اتحمّلش (مفيش عرض متاح أو النطاق مش معتمد) بنخفي المكان
+     بدل ما يبان مربع أبيض فاضي */
+  setTimeout(() => {
+    try {
+      const d = frame.contentDocument;
+      const body = d && d.body;
+      const filled = !!(body && (body.querySelector('iframe') || body.querySelector('img') || body.querySelector('ins')));
+      if (!filled) { slot.hidden = true; slot.dataset.empty = '1'; }
+    } catch (e) { }
+  }, 6000);
 }
 
 function initAds() {
