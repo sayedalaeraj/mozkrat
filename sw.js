@@ -52,7 +52,11 @@ self.addEventListener('activate', event => {
 /* ---------- رسائل من الصفحة ---------- */
 self.addEventListener('message', event => {
   const d = event.data;
-  if (d === 'SKIP_WAITING' || (d && d.type === 'SKIP_WAITING')) self.skipWaiting();
+  if (d === 'SKIP_WAITING' || (d && d.type === 'SKIP_WAITING')) { self.skipWaiting(); return; }
+  /* الصفحة بتسأل: إصدارك إيه؟ (عشان تعرف تعمل تحديث ولا لأ) */
+  if (d && d.type === 'GET_VERSION' && event.ports && event.ports[0]) {
+    event.ports[0].postMessage({ type: 'VERSION', version: SW_VERSION });
+  }
 });
 
 /* ---------- استراتيجيات ---------- */

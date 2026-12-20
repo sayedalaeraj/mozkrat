@@ -1731,19 +1731,47 @@ function initSW() {
   if (!('serviceWorker' in navigator)) return;
 
   let reloading = false;
+  let swVerSeen = '';
   const hadController = !!navigator.serviceWorker.controller;
+
+  /* نسأل الـSW الشغال عن إصداره (مضمون أكتر من الرسالة اللي ممكن تتوه) */
+  const askSwVersion = () => new Promise(resolve => {
+    const sw = navigator.serviceWorker.controller;
+    if (!sw) return resolve('');
+    try {
+      const ch = new MessageChannel();
+      const t = setTimeout(() => resolve(''), 1500);
+      ch.port1.onmessage = ev => {
+        clearTimeout(t);
+        const d = ev.data;
+        resolve(d && d.version ? String(d.version) : '');
+      };
+      sw.postMessage({ type: 'GET_VERSION' }, [ch.port2]);
+    } catch (e) { resolve(''); }
+  });
+
+  /* الـSW بيقول إصداره لما يتفعّل */
+  navigator.serviceWorker.addEventListener('message', ev => {
+    const d = ev.data;
+    if (d && d.type === 'SW_UPDATED' && d.version) swVerSeen = String(d.version);
+  });
 
   /* إصدار جديد خد السيطرة: لو الشاشة مش ظاهرة نعمل تحديث فورًا، غير كده نعرض شريط */
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || reloading) return;
     reloading = true;
-    if (document.hidden) { try { location.reload(); } catch (e) { } return; }
-    showUpdateBar();
+    setTimeout(async () => {
+      /* الصفحة اللي مفتوحة أصلاً على آخر إصدار: مفيش داعي لأي تحديث */
+      const swv = (await askSwVersion()) || swVerSeen;
+      if (swv && swv === VERSION) { reloading = false; return; }
+      if (document.hidden) { try { location.reload(); } catch (e) { } return; }
+      showUpdateBar();
+    }, 800);
   });
 
   /* لو المستخدم ساب التطبيق والشريط ظاهر: نحدّث واحنا بعيد */
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && reloading) { try { location.reload(); } catch (e) { } }
+    if (document.hidden && document.getElementById('updateBar')) { try { location.reload(); } catch (e) { } }
   });
 
   window.addEventListener('load', async () => {
