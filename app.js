@@ -1800,8 +1800,8 @@ function mountAdSlot(slot) {
   const z = AD_ZONES[0];
   if (!z || !z.key) return;
   slot.dataset.loaded = '1';
-  /* بنحمّل كود الإعلان جوّه iframe معزول عشان document.write بتاع السكربت
-     ميمسحش الصفحة، وكمان الإعلان ياخد مقاسه بالظبط */
+  /* البانر بيتحمّل في iframe بنفس النطاق (ad.html) عشان كود Adsterra
+     ياخد referrer حقيقي، ومايمسحش الصفحة بـ document.write */
   const frame = document.createElement('iframe');
   frame.className = 'ad-frame';
   frame.width = z.width;
@@ -1810,23 +1810,9 @@ function mountAdSlot(slot) {
   frame.loading = 'lazy';
   frame.title = 'إعلان';
   frame.setAttribute('aria-label', 'إعلان');
+  frame.src = 'ad.html?k=' + encodeURIComponent(z.key) + '&w=' + z.width + '&h=' + z.height;
   slot.appendChild(frame);
-  const cfg = JSON.stringify({ key: z.key, format: 'iframe', height: z.height, width: z.width, params: {} });
-  const src = 'https://www.highperformanceformat.com/' + z.key + '/invoke.js';
-  const html = '<!doctype html><html dir="rtl"><head><meta charset="utf-8">'
-    + '<meta name="viewport" content="width=' + z.width + ', initial-scale=1">'
-    + '<style>html,body{margin:0;padding:0;overflow:hidden;background:transparent}</style></head><body>'
-    + '<scr' + 'ipt type="text/javascript">atOptions=' + cfg + ';</scr' + 'ipt>'
-    + '<scr' + 'ipt type="text/javascript" src="' + src + '"></scr' + 'ipt>'
-    + '</body></html>';
-  try {
-    const doc = frame.contentDocument;
-    doc.open();
-    doc.write(html);
-    doc.close();
-  } catch (e) { slot.hidden = true; return; }
-  /* لو الإعلان ما اتحمّلش (مفيش عرض متاح أو النطاق مش معتمد) بنخفي المكان
-     بدل ما يبان مربع أبيض فاضي */
+  /* لو مفيش إعلان متاح بنخفي المكان بدل مربع فاضي */
   setTimeout(() => {
     try {
       const d = frame.contentDocument;
@@ -1834,7 +1820,7 @@ function mountAdSlot(slot) {
       const filled = !!(body && (body.querySelector('iframe') || body.querySelector('img') || body.querySelector('ins')));
       if (!filled) { slot.hidden = true; slot.dataset.empty = '1'; }
     } catch (e) { }
-  }, 6000);
+  }, 7000);
 }
 
 function initAds() {
