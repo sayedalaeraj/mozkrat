@@ -1,5 +1,5 @@
 /* مذكرة التفوق — service worker */
-const CACHE = 'mozkrat-v65';
+const CACHE = 'mozkrat-v67';
 const SHELL = [
   './',
   'index.html',
@@ -54,6 +54,21 @@ self.addEventListener('fetch', e => {
   // version.json: network only (ممنوع الكاش — ده فحص التحديث)
   if (url.pathname.endsWith('/version.json')) {
     e.respondWith(fetch(req, { cache: 'no-store' }).catch(() => new Response('', { status: 503 })));
+    return;
+  }
+
+  // posts.json (نص المقال كامل + صوره): network first, cache fallback
+  if (url.pathname.endsWith('/posts.json')) {
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE);
+      try {
+        const res = await fetch(req);
+        if (res && res.ok) c.put(req, res.clone());
+        return res;
+      } catch (err) {
+        return (await c.match(req)) || Response.error();
+      }
+    })());
     return;
   }
 

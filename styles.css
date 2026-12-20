@@ -397,3 +397,47 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .notif-banner .btn{background:#ffd34d;color:#1c2b22;border:none;padding:9px 16px;font-size:13px;white-space:nowrap}
 .notif-banner .nb-x{position:absolute;top:6px;left:8px;background:transparent;border:none;color:#fff;font-size:18px;line-height:1;opacity:.8;cursor:pointer;padding:4px}
 [data-theme="dark"] .notif-banner{background:linear-gradient(135deg,#12563b,#0f6b46)}
+
+/* ---------- نسخ اللينك والمشاركة ---------- */
+.share-row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 6px}
+.share-row .btn{flex:1;justify-content:center;min-width:130px;gap:7px}
+.share-row .btn svg{width:16px;height:16px;flex:none}
+.share-chip{
+  display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;
+  padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);
+  color:var(--brand-2);cursor:pointer;white-space:nowrap;line-height:1.6;
+}
+.share-chip svg{width:12px;height:12px;flex:none}
+.share-chip:active{background:var(--gold-soft)}
+.vdate .share-chip{margin-inline-start:6px;vertical-align:middle}
+.tt-foot{padding:0 9px 9px}
+.hscroll .tt-foot{padding:0 7px 8px}
+.hscroll .tt-foot .share-chip{font-size:9.5px;padding:2px 7px}
+[data-theme="dark"] .share-chip{background:var(--card);border-color:var(--line);color:var(--gold)}
+.link-box{
+  position:fixed;inset-inline:0;bottom:0;z-index:95;background:var(--card);color:var(--ink);
+  border-radius:20px 20px 0 0;box-shadow:0 -12px 40px -20px rgba(0,0,0,.5);
+  padding:16px 18px calc(18px + var(--safe-b));max-width:720px;margin:0 auto;
+  display:flex;flex-direction:column;gap:10px;
+}
+.link-box p{margin:0;font-size:13px;color:var(--ink-2)}
+.link-box input{
+  width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:12px;
+  font-size:12.5px;background:var(--bg);color:var(--ink);direction:ltr;text-align:left;font-family:inherit;
+}
+
+/* ---------- صفحة المذكرة: صور المقال + النص الكامل + المشاركة ---------- */
+.item-share{margin:10px 0 2px}
+.share-pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;
+  padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);
+  color:var(--brand-2);cursor:pointer;
+}
+.share-pill svg{width:15px;height:15px;flex:none}
+.share-pill:active{background:var(--gold-soft)}
+.item-imgs{display:flex;flex-direction:column;gap:12px;margin:12px 0 4px}
+.item-imgs img{width:100%;height:auto;border-radius:16px;border:1px solid var(--line);background:#eef2ee}
+.item-full{margin:14px 0 0;font-size:14.5px;line-height:2;color:var(--ink-2)}
+.item-full p{margin:0 0 12px}
+[data-theme="dark"] .share-pill{background:var(--card);border-color:var(--line);color:var(--gold)}
+[data-theme="dark"] .item-imgs img{border-color:var(--line);background:#15201b}

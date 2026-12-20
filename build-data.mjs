@@ -50,6 +50,34 @@ const excerptOf = html => {
   return out.replace(/[\s،,.:;-]+$/, '') + '…';
 };
 
+/* نص المقال كامل بفقرات + كل صور المقال — بيتكتب في posts.json لوحده */
+const fullTextOf = html => {
+  const raw = String(html || '')
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(p|div|h[1-6]|li|blockquote|tr|figure|figcaption)>/gi, '\n');
+  return raw.replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .split('\n')
+    .map(l => decode(l).replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join('\n');
+};
+const imagesOf = html => {
+  const out = [];
+  const re = /<img[^>]+src="([^"]+)"/gi;
+  let m;
+  while ((m = re.exec(String(html || '')))) {
+    let u = decode(m[1]).trim();
+    if (!u || /^data:/i.test(u)) continue;
+    if (u.startsWith('//')) u = 'https:' + u;
+    if (!/^https?:\/\//i.test(u)) continue;
+    if (out.indexOf(u) > -1) continue;
+    out.push(u);
+  }
+  return out;
+};
+
 /* قسم «مراجعات»: تصنيف بلوجر فيه مراجع، أو العنوان فيه مراجعة/مراجعات/ليلة الامتحان */
 const REV_RE = /مراجع|ليله\s*الامتحان/;
 const isRevision = (title, cats) => REV_RE.test(norm(title)) || REV_RE.test(norm(cats));
@@ -87,7 +115,7 @@ function termOf(title, cats, body) {
 }
 
 function parseEntries(entries) {
-  const items = [], articles = [];
+  const items = [], articles = [], posts = {};
   for (const x of entries) {
     const title = clean(x.title && x.title.$t);
     if (!title) continue;
@@ -115,12 +143,13 @@ function parseEntries(entries) {
       files.push({ fid: fm[1], lab: lab || 'ملف PDF', pages: 0 });
     }
     const ex = excerptOf(html);
+    if (url) posts[url] = { f: fullTextOf(html), i: imagesOf(html) };
     const rev = isRevision(title, cats) ? 1 : 0;
     if (kind || grade) articles.push({ t: title, u: url, d: date, img: thumb, k: kind, g: grade, term, ex, rev });
     if (files.length) files.forEach(f => items.push({ t: title, p: url, g: grade, term, k: kind || 'ملازم', fid: f.fid, lab: f.lab, pages: 0, d: date, img: thumb, ex, rev }));
     else if (kind || grade) items.push({ t: title, p: url, g: grade, term, k: kind || 'مقالات تعليمية', fid: '', lab: '', pages: 0, d: date, img: thumb, type: 'post', ex, rev });
   }
-  return { items, articles };
+  return { items, articles, posts };
 }
 
 async function getJSON(url, tries = 3) {
@@ -219,6 +248,8 @@ console.log('entries: posts=' + entries.length + ' pages=' + pageEntries.length)
 
 const parsedPosts = entries.length ? parseEntries(entries) : null;
 const parsedPages = pageEntries.length ? parseEntries(pageEntries) : null;
+const postsMap = {};
+[parsedPosts, parsedPages].forEach(p => { if (p && p.posts) Object.assign(postsMap, p.posts); });
 const parsed = (parsedPosts || parsedPages) ? {
   items: [].concat(parsedPosts ? parsedPosts.items : [], parsedPages ? parsedPages.items : []),
   articles: [].concat(parsedPosts ? parsedPosts.articles : [], parsedPages ? parsedPages.articles : []),
@@ -490,6 +521,19 @@ else console.log('youtube feed: keeping previous copy');
 
 await writeFile(OUT, JSON.stringify(data, null, 0) + '\n', 'utf8');
 
+/* posts.json: نص كل مقال كامل + صوره — التطبيق بيحمّله عند فتح صفحة المذكرة */
+const POUT = new URL('./posts.json', import.meta.url);
+let prevPosts = null;
+try { prevPosts = JSON.parse(await readFile(POUT, 'utf8')); } catch (e) { }
+const postsOut = Object.keys(postsMap).length
+  ? { v: createHash('sha1').update(JSON.stringify(postsMap)).digest('hex').slice(0, 12), built: data.built, posts: postsMap }
+  : (prevPosts || null);
+if (postsOut) {
+  const samePosts = prevPosts && prevPosts.v === postsOut.v;
+  if (!samePosts) await writeFile(POUT, JSON.stringify(postsOut) + '\n', 'utf8');
+  console.log('posts.json: ' + Object.keys(postsOut.posts).length + ' مقال' + (samePosts ? ' (من غير تغيير)' : ''));
+} else console.log('posts.json: مفيش بيانات — مفيش كتابة');
+
 /* بصمة صغيرة جدًا: التطبيق بيسأل عليها كل ٥ ثواني ويعمل سحب للبيانات بس لو اتغيرت */
 const fp = createHash('sha1').update(JSON.stringify([items, articles, videos, data.tiktok, tg])).digest('hex').slice(0, 12);
 await writeFile(VOUT, JSON.stringify({ v: fp, t: data.builtAt }) + '\n', 'utf8');
@@ -503,7 +547,7 @@ if (process.env.GITHUB_ACTIONS) {
   const cwd = new URL('.', import.meta.url).pathname;
   try {
     if (execSync('git status --porcelain', { cwd }).toString().trim()) {
-      execSync('git add data.json version.json feeds', { cwd });
+      execSync('git add data.json version.json posts.json feeds', { cwd });
       try { execSync('git add tt-*.jpg', { cwd }); } catch (e) { }
       execSync('git -c user.name="mozkrat-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "تحديث تلقائي للبيانات وخلاصات الفيديوهات"', { cwd });
       execSync('git push origin HEAD:main', { cwd });

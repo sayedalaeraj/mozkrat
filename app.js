@@ -5,7 +5,7 @@ const SITE = 'https://akhbaronasayed.blogspot.com/';
 const CHANNEL = 'https://www.youtube.com/@mathematicsexplanation';
 const TIKTOK = 'https://www.tiktok.com/@sayed11yasser';
 const WA = 'https://wa.me/201140166196?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85+%D8%B9%D9%84%D9%8A%D9%83%D9%85+%D8%A3%D8%B3%D8%AA%D8%A7%D8%B0+%D8%A7%D9%84%D8%B3%D9%8A%D8%AF%D8%8C+%D8%AC%D8%A7%D9%8A+%D9%85%D9%86+%D8%AA%D8%B7%D8%A8%D9%8A%D9%82+%C2%AB%D9%85%D8%B0%D9%83%D8%B1%D8%A9+%D8%A7%D9%84%D8%AA%D9%81%D9%88%D9%82%C2%BB+%D9%88%D8%B9%D8%A7%D9%8A%D8%B2+%D8%A3%D8%B3%D8%AA%D9%81%D8%B3%D8%B1+%D8%B9%D9%86+%D8%A7%D9%84%D9%85%D8%B0%D9%83%D8%B1%D8%A7%D8%AA+%D9%88%D8%A7%D9%84%D9%86%D9%85%D8%A7%D8%B0%D8%AC.';
-const VERSION = '1.5';
+const VERSION = '1.6';
 const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const GRADE_ORDER = ['أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي',
   'أولى إعدادي','تانية إعدادي','تالتة إعدادي','أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
@@ -53,6 +53,8 @@ const ICO = {
   dl: '<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0 4-4m-4 4-4-4"/><path d="M5 19h14"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="m9 6 9 6-9 6Z"/></svg>',
   tt: '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" stroke="none"><path d="M16.5 3h-2.4v10.9a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9a5.2 5.2 0 1 0 4.2 5.1V7.4a5 5 0 0 0 3 1V6a3 3 0 0 1-3-3Z"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/></svg>',
+  share: '<svg viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m8 8 4-4 4 4"/><path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/></svg>',
 };
 
 /* ---------- data ---------- */
@@ -241,6 +243,7 @@ async function loadData() {
   } catch (e) { }
   if (cached) { lastSig = sigOf(cached); applyData(cached); }
   renderAll();
+  try { openFromUrl(); } catch (e) { }   /* لينك مذكرة اتبعت: يفتح فورًا */
   await refreshAll();          /* فورًا عند الفتح */
 }
 
@@ -262,6 +265,7 @@ function applyData(d) {
   DATA.items = DATA.items.slice().sort(byDate);
   DATA.articles = DATA.articles.slice().sort(byDate);
   GROUPS = toGroups(DATA.items);
+  try { openFromUrl(); } catch (e) { }   /* لينك مذكرة اتبعت: يفتح أول ما البيانات توصل */
 }
 
 /* live refresh from the blog feed (JSONP — works without CORS) */
@@ -377,6 +381,7 @@ function renderAll() {
   const ver = $('#verNum'); if (ver) ver.textContent = VERSION;
   const b = DATA.built ? fmtDate(DATA.built) + ' ' + (DATA.built.slice(0, 4)) : '';
   const bo = $('#builtOn'); if (bo) bo.textContent = b ? 'آخر تحديث ' + b : '';
+  try { openFromUrl(); } catch (e) { }   /* لينك مذكرة اتبعت: يفتح أول ما البيانات توصل */
 }
 
 function renderGradesHome() {
@@ -397,7 +402,7 @@ function renderVideos() {
       <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
         <span class="play">${ICO.play}</span></div>
       <h3>${esc(x.t)}</h3>
-      <p class="vdate">${esc(fmtDate(x.d))}</p>
+      <p class="vdate">${esc(fmtDate(x.d))}<span class="share-chip" data-share-vid="${esc(x.id)}" role="button" tabindex="0">${ICO.link} نسخ اللينك</span></p>
     </a>`).join('');
   const vlist = $('#vidList');
   if (vlist) vlist.innerHTML = v.map(x => `
@@ -406,9 +411,11 @@ function renderVideos() {
         <span class="play">${ICO.play}</span></div>
       <div class="card-body">
         <p class="card-title">${esc(x.t)}</p>
-        <div class="card-meta"><span class="tag">${esc(fmtDate(x.d))}</span></div>
+        <div class="card-meta"><span class="tag">${esc(fmtDate(x.d))}</span><span class="share-chip" data-share-vid="${esc(x.id)}" role="button" tabindex="0">${ICO.link} نسخ اللينك</span></div>
       </div>
     </a>`).join('');
+  if (hv) bindShareChips(hv);
+  if (vlist) bindShareChips(vlist);
   renderTg();
   setVidSource(state.vid);
 }
@@ -420,6 +427,7 @@ function ttCard(x) {
         <span class="ttbadge">${ICO.tt || ''}تيك توك</span>
         <span class="ttplay"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></span></div>
       <h3>${esc(x.t)}</h3>
+      <div class="tt-foot"><span class="share-chip" data-share-tt="${esc(x.id)}" role="button" tabindex="0">${ICO.link} نسخ اللينك</span></div>
     </a>`;
 }
 
@@ -429,6 +437,8 @@ function renderTikTok() {
   const home = $('#homeTikTok'), all = $('#ttList');
   if (home) home.innerHTML = t.slice(0, 6).map(ttCard).join('');
   if (all) all.innerHTML = t.map(ttCard).join('');
+  if (home) bindShareChips(home);
+  if (all) bindShareChips(all);
 }
 
 function renderTg() {
@@ -711,17 +721,19 @@ function openItem(g) {
   go('item');
 }
 
-function renderItem(g) {
-  const n = g.files ? g.files.length : 0;
-  const bits = [];
-  if (n) {
-    bits.push(n === 1 ? 'ملف PDF' : AR_NUM(n) + ' ملفات PDF');
-    const pages = n === 1 && g.files[0].pages ? g.files[0].pages : 0;
-    if (pages) bits.push(AR_NUM(pages) + ' صفحة');
-    if (g.d) bits.push(fmtDate(g.d));
+/* صور المقال: بنطلب مقاس مناسب للموبايل (أخف وأسرع، نفس الشكل) */
+function mobileImg(u) {
+  const s = String(u || '');
+  if (/googleusercontent\.com/.test(s)) {
+    if (/=w\d+(-h\d+)?(-[a-z-]+)*$/.test(s)) return s.replace(/=w\d+(-h\d+)?(-[a-z-]+)*$/, '=w800');
+    if (/\/s\d+(-c)?\//.test(s)) return s.replace(/\/s\d+(-c)?\//, '/s800/');
+    if (/\/w\d+-h\d+-[a-z-]+\//.test(s)) return s.replace(/\/w\d+-h\d+-[a-z-]+\//, '/s800/');
   }
+  return s;
+}
 
-  const labs = Array.from(new Set((g.files || []).map(f => (f.lab || '').trim()).filter(Boolean)));
+function renderItem(g) {
+  const bits = [];
 
   const tags = [
     g.g ? `<span class="tag grade">${esc(g.g)}</span>` : '',
@@ -730,29 +742,85 @@ function renderItem(g) {
     g.d ? `<span class="tag">${esc(fmtDate(g.d))}</span>` : '',
   ].join('');
 
-  const files = (g.files || []).map(f => `
-    <a class="file-btn" href="${esc(fileUrl(f))}" target="_blank" rel="noopener">
-      <span class="fi">${ICO.open}</span>
-      <span><strong>${esc(f.lab || 'ملف PDF')}</strong>
-      <small>${f.url ? 'تحميل من موقع الوزارة' : 'فتح في جوجل درايف'}${f.pages ? ' · ' + AR_NUM(f.pages) + ' صفحات' : ''} · اضغط لفتح الملف</small></span>
-    </a>`).join('');
+  /* نص المقال كامل + كل صوره من posts.json */
+  const post = (POSTS && g.p && POSTS[g.p]) || null;
+  const fullText = (post && post.f) ? post.f : (g.ex || '');
+  const normImg = u => String(u || '').split('=')[0];
+  const imgs = [], seenImg = new Set();
+  if (post && post.i) post.i.forEach(u => {
+    if (!u || seenImg.has(normImg(u))) return;
+    if (g.img && normImg(u) === normImg(g.img)) return;
+    seenImg.add(normImg(u));
+    imgs.push(u);
+  });
+  if (g.img && !seenImg.has(normImg(g.img))) imgs.push(g.img);
+
+  const bodyParas = String(fullText || '').split('\n').map(x => x.trim()).filter(Boolean)
+    .map(x => `<p>${esc(x)}</p>`).join('');
+  const imgsHTML = imgs.length
+    ? `<div class="item-imgs">${imgs.map(u => `<img src="${esc(mobileImg(u))}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`
+    : '';
+  const cta = g.tg
+    ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">افتح على تليجرام</a>`
+    : (g.p
+      ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">استكمال القراءة والتحميل — اقرأ الباقي على الموقع</a>`
+      : `<p class="lead">مفيش صفحة على الموقع للمذكرة دي.</p>`);
 
   $('#itemBody').innerHTML = `
     <h1 class="item-title">${esc(g.t)}</h1>
     <div class="tags">${tags}</div>
+    <div class="item-share">
+      <button class="share-pill" id="itemShare" type="button">${ICO.share}<span>نسخ لينك المنشور / مشاركة</span></button>
+    </div>
     ${bits.length ? `<p class="lead">${esc(bits.join(' · '))}</p>` : ''}
-    ${g.ex ? `<p class="item-ex">${esc(g.ex)}</p>` : ''}
-    ${labs.length ? `<p class="lead">${labs.map(esc).join('<br>')}</p>` : ''}
-    ${n ? `<h2 class="item-sec">الملفات (${AR_NUM(n)})</h2><div class="file-list">${files}</div>` : ''}
-    <div class="item-cta">
-      ${g.tg
-        ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">افتح على تليجرام</a>`
-        : (g.p
-          ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">لاستكمال القراءة والتحميل — اقرأ الباقي على الموقع</a>`
-          : `<p class="lead">مفيش صفحة على الموقع — حمّل الملف من القائمة</p>`)}
-    </div>`;
+    ${imgsHTML}
+    ${bodyParas ? `<div class="item-full">${bodyParas}</div>` : ''}
+    <div class="item-cta">${cta}</div>`;
   const back = $('#itemBack');
   if (back) back.onclick = () => go(state.prevTab || 'lib');
+  const sh = $('#itemShare');
+  if (sh) sh.addEventListener('click', () => shareLink(g.t, g.p || itemLink(g)));
+  state.itemKey = g.key;
+  if (!postsReady) loadPosts();
+}
+
+/* ---------- نص المقال كامل + صوره (posts.json، بيتحمّل مرة ويتخزن) ---------- */
+let POSTS = {}, postsReady = false, postsPromise = null;
+function rerenderItem() {
+  if (state.tab !== 'item' || !state.itemKey) return;
+  const g = GROUPS.find(x => x.key === state.itemKey);
+  if (!g) return;
+  const y = window.scrollY;
+  renderItem(g);
+  window.scrollTo(0, y);
+}
+function loadPosts() {
+  if (postsPromise) return postsPromise;
+  postsPromise = (async () => {
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem('mt_posts') || 'null'); } catch (e) { }
+    if (cached && cached.posts && Object.keys(cached.posts).length) {
+      POSTS = cached.posts;
+      postsReady = true;
+      rerenderItem();
+    }
+    /* لو النسخة المخزنة لسه جديدة (أقل من ٣٠ دقيقة) مش بننزّل تاني */
+    if (cached && cached.at && Date.now() - cached.at < 30 * 60 * 1000) return POSTS;
+    try {
+      const r = await fetch('posts.json?t=' + Math.floor(Date.now() / 3600000), { cache: 'no-cache' });
+      if (!r.ok) return POSTS;
+      const j = await r.json();
+      if (!j || !j.posts || !Object.keys(j.posts).length) return POSTS;
+      POSTS = j.posts;
+      postsReady = true;
+      if (!cached || cached.v !== j.v) {
+        try { localStorage.setItem('mt_posts', JSON.stringify({ v: j.v || '', at: Date.now(), posts: POSTS })); } catch (e) { }
+      }
+      rerenderItem();
+    } catch (e) { }
+    return POSTS;
+  })();
+  return postsPromise;
 }
 
 function bindCards(root) {
@@ -813,10 +881,13 @@ function openSheet(g) {
     <div class="sheet-actions">
       ${primary}
       ${g.p ? `<a class="btn btn-line" href="${esc(g.p)}" target="_blank" rel="noopener">الصفحة على الموقع</a>` : ''}
+      <button class="btn btn-line" id="sheetCopy">نسخ اللينك</button>
       <button class="btn btn-line" id="sheetShare">شارك</button>
     </div>`;
   const sh = $('#sheetShare');
   if (sh) sh.addEventListener('click', () => shareItem(g));
+  const sc = $('#sheetCopy');
+  if (sc) sc.addEventListener('click', () => copyLink(itemLink(g)));
   $('#sheet').hidden = false;
   $('#sheetBackdrop').hidden = false;
   document.body.style.overflow = 'hidden';
@@ -828,15 +899,104 @@ function closeSheet() {
   if (lastFocus && lastFocus.focus) lastFocus.focus();
 }
 
-/* ---------- share ---------- */
-async function shareItem(g) {
-  const url = g.p || location.href;
-  const text = g.t;
+/* ---------- نسخ اللينك والمشاركة ---------- */
+const APP_BASE = location.origin + location.pathname.replace(/index\.html$/, '');
+function slugOf(s) {
+  let h = 5381; s = String(s || '');
+  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+/* لينك مباشر يفتح المادة نفسها جوه التطبيق */
+function itemLink(g) {
+  if (g && g.tg && g.p) return g.p;
+  return APP_BASE + '?i=' + slugOf(g && g.key);
+}
+function copyTextSync(t) {
   try {
-    if (navigator.share) { await navigator.share({ title: 'مذكرة التفوق', text, url }); return; }
-  } catch (e) { if (e && e.name === 'AbortError') return; }
-  try { await navigator.clipboard.writeText(text + '\n' + url); toast('اتنسخ اللينك'); }
-  catch (e) { toast('مش قادر أنسخ، انسخ اللينك من المتصفح'); }
+    const ta = document.createElement('textarea');
+    ta.value = t; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;';
+    document.body.appendChild(ta);
+    ta.select();
+    try { ta.setSelectionRange(0, t.length); } catch (e) { }
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return !!ok;
+  } catch (e) { return false; }
+}
+async function copyText(t) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); return true; }
+  } catch (e) { }
+  return copyTextSync(t);
+}
+/* لو النسخ مش متاح (زي جوه نسخة الأندرويد) بنعرض اللينك في صندوق يتنسخ منه */
+function linkBox(url) {
+  let b = $('#linkBox');
+  if (!b) {
+    b = document.createElement('div');
+    b.id = 'linkBox';
+    b.className = 'link-box';
+    b.innerHTML = '<p>انسخ اللينك من هنا وابعته:</p><input id="linkBoxInput" readonly dir="ltr"><button class="btn btn-line" id="linkBoxClose" type="button">تمام</button>';
+    document.body.appendChild(b);
+    b.querySelector('#linkBoxClose').addEventListener('click', () => { b.hidden = true; });
+  }
+  const inp = b.querySelector('#linkBoxInput');
+  inp.value = url;
+  b.hidden = false;
+  try { inp.focus(); inp.select(); } catch (e) { }
+}
+async function copyLink(url) {
+  if (await copyText(url)) { toast('اتنسخ اللينك ✓'); return true; }
+  linkBox(url);
+  return false;
+}
+async function shareLink(title, url) {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: 'مذكرة التفوق', text: title || 'مذكرة التفوق — رياضيات السيد الأعرج', url });
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  if (await copyText((title ? title + '\n' : '') + url)) { toast('اتنسخ اللينك ✓'); return; }
+  linkBox(url);
+}
+function shareItem(g) { return shareLink(g && g.t, itemLink(g)); }
+/* فتح لينك مادة اتبعت من بره: ?i=... */
+let deepLinkDone = false;
+function openFromUrl() {
+  if (deepLinkDone) return false;
+  let id = '';
+  try { id = new URLSearchParams(location.search).get('i') || ''; } catch (e) { }
+  if (!id) { deepLinkDone = true; return false; }
+  if (!GROUPS.length) return false;   /* البيانات لسه ما وصلتش — نحاول تاني بعد التحميل */
+  deepLinkDone = true;
+  const g = GROUPS.find(x => slugOf(x.key) === id);
+  if (g) { openItem(g); return true; }
+  toast('اللينك ده مش موجود — دي المكتبة');
+  go('lib');
+  return true;
+}
+/* أزرار نسخ اللينك على كروت الفيديوهات */
+function bindShareChips(root) {
+  $$('[data-share-vid],[data-share-tt]', root).forEach(el => {
+    const act = e => {
+      e.preventDefault(); e.stopPropagation();
+      const yid = el.dataset.shareVid;
+      if (yid) {
+        const v = (DATA.videos || []).find(x => x.id === yid);
+        shareLink(v ? v.t : 'فيديو من مذكرة التفوق', 'https://www.youtube.com/watch?v=' + yid);
+        return;
+      }
+      const tid = el.dataset.shareTt;
+      if (tid) {
+        const t = (DATA.tiktok || []).find(x => x.id === tid);
+        shareLink(t ? t.t : 'فيديو من مذكرة التفوق', TIKTOK + '/video/' + tid);
+      }
+    };
+    el.addEventListener('click', act);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') act(e); });
+  });
 }
 function toast(msg) {
   let t = $('#toast');
@@ -948,12 +1108,7 @@ function initNav() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   $('#waBtn').href = WA;
   const allBtn = $('#vidAll'); if (allBtn) allBtn.href = CHANNEL;
-  $('#shareBtn').addEventListener('click', async () => {
-    try {
-      if (navigator.share) return void await navigator.share({ title: 'مذكرة التفوق', text: 'تطبيق مذكرة التفوق — ملازم ونماذج رياضيات', url: location.href });
-    } catch (e) { if (e && e.name === 'AbortError') return; }
-    try { await navigator.clipboard.writeText(location.href); toast('اتنسخ لينك التطبيق'); } catch (e) { toast(location.href); }
-  });
+  $('#shareBtn').addEventListener('click', () => shareLink('تطبيق مذكرة التفوق — ملازم ونماذج رياضيات', APP_BASE));
 }
 
 
@@ -1559,6 +1714,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try { checkNewContent(); renderAll(); } catch (e) { }
     const p = new URLSearchParams(location.search).get('tab');
     if (p && document.getElementById('view-' + p)) go(p);
+    try { openFromUrl(); } catch (e) { }
     if (navigator.onLine) refreshFromBlog();
     startAutoRefresh();
     startVersionWatch();
