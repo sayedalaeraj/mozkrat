@@ -1810,17 +1810,23 @@ function mountAdSlot(slot) {
   frame.loading = 'lazy';
   frame.title = 'إعلان';
   frame.setAttribute('aria-label', 'إعلان');
-  frame.src = 'ad.html?k=' + encodeURIComponent(z.key) + '&w=' + z.width + '&h=' + z.height;
+  frame.src = 'ads/320x50.html';
   slot.appendChild(frame);
-  /* لو مفيش إعلان متاح بنخفي المكان بدل مربع فاضي */
-  setTimeout(() => {
+  /* الفحص: لو الإعلان ظهر بنشيل الإخفاء، ولو لسه فاضي بعد 30 ثانية بنخفي المكان */
+  let tries = 0;
+  const check = () => {
+    tries++;
+    let filled = false;
     try {
       const d = frame.contentDocument;
       const body = d && d.body;
-      const filled = !!(body && (body.querySelector('iframe') || body.querySelector('img') || body.querySelector('ins')));
-      if (!filled) { slot.hidden = true; slot.dataset.empty = '1'; }
+      filled = !!(body && (body.querySelector('iframe') || body.querySelector('img') || body.querySelector('ins')));
     } catch (e) { }
-  }, 7000);
+    if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
+    if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
+    setTimeout(check, 3000);
+  };
+  setTimeout(check, 3000);
 }
 
 function initAds() {
