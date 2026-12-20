@@ -1791,8 +1791,47 @@ function initSW() {
   });
 }
 
+
+/* ---------- إعلانات Adsterra: بانرات فقط (بدون popup ولا interstitial) ---------- */
+const AD_ZONES = [{ key: 'a298a06020f9739089bd73a033b3b2e1', width: 300, height: 250 }];
+
+function mountAdSlot(slot) {
+  if (!slot || slot.dataset.loaded) return;
+  const z = AD_ZONES[0];
+  if (!z || !z.key) return;
+  slot.dataset.loaded = '1';
+  const box = document.createElement('div');
+  box.className = 'ad-frame';
+  box.style.width = z.width + 'px';
+  box.style.height = z.height + 'px';
+  slot.appendChild(box);
+  window.atOptions = { key: z.key, format: 'iframe', height: z.height, width: z.width, params: {} };
+  const sc = document.createElement('script');
+  sc.type = 'text/javascript';
+  sc.async = true;
+  sc.src = 'https://www.highperformanceformat.com/' + z.key + '/invoke.js';
+  sc.onerror = () => { slot.hidden = true; };
+  box.appendChild(sc);
+}
+
+function initAds() {
+  const slots = Array.from(document.querySelectorAll('.ad-slot'));
+  if (!slots.length) return;
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) { mountAdSlot(e.target); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '250px 0px' });
+    slots.forEach((s) => io.observe(s));
+  } else {
+    slots.forEach(mountAdSlot);
+  }
+}
+window.initAds = initAds;
+
 document.addEventListener('DOMContentLoaded', () => {
-  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif'].forEach(fn => {
+  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif', 'initAds'].forEach(fn => {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
   });
   loadData().then(() => {
