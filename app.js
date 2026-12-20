@@ -1793,7 +1793,7 @@ function initSW() {
 
 
 /* ---------- إعلانات Adsterra: بانرات فقط (بدون popup ولا interstitial) ---------- */
-const AD_ZONES = [{ key: 'a298a06020f9739089bd73a033b3b2e1', width: 300, height: 250 }];
+const AD_ZONES = [{ key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 }];
 
 function mountAdSlot(slot) {
   if (!slot || slot.dataset.loaded) return;
