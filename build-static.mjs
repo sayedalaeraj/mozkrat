@@ -132,7 +132,17 @@ ul.list .meta{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}
 .files{list-style:none;padding:0;margin:6px 0 0}
 .files li{margin:0 0 6px}
 .dl{display:inline-block;background:var(--g);color:#fff;text-decoration:none;border-radius:10px;padding:8px 14px;font-size:12.5px;font-weight:700}
-.foot{max-width:860px;margin:0 auto;padding:18px 16px 40px;color:var(--muted);font-size:12px;text-align:center;border-top:1px solid var(--line)}`;
+.foot{max-width:860px;margin:0 auto;padding:18px 16px 40px;color:var(--muted);font-size:12px;text-align:center;border-top:1px solid var(--line)}
+.ad-box{display:flex;justify-content:center;margin:16px 0;min-height:0}
+.ad-box iframe{max-width:100%;border:0;display:block;margin:0 auto}`;
+
+/* ---------- إعلان أدستررا 300×250 (بانر ثابت، بدون popup) ---------- */
+const AD_SQUARE = `<div class="ad-box" id="adbox"><script type="text/javascript">
+atOptions = {'key':'a298a06020f9739089bd73a033b3b2e1','format':'iframe','height':250,'width':300,'params':{}};
+</script>
+<script type="text/javascript" data-cfasync="false" src="https://bauval.org/22/a298a06020f9739089bd73a033b3b2e1"></script><script>
+(function(){var el=document.getElementById('adbox');setTimeout(function(){if(el&&!el.querySelector('iframe,img,ins')){el.style.display='none';}},12000);})();
+</script></div>`;
 
 function shell({ title, desc, canonical, ld, crumbs, body, extraHead = '' }) {
   return `<!doctype html>
@@ -233,6 +243,7 @@ for (const g of all) {
 </section>
 ${fileList(g)}
 ${g.p ? `<section class="card"><h2>الشرح والصور</h2><p>الصفحة الكاملة للمذكرة — بالصور والشرح والملفات — على موقع أخبارنا:</p><p><a class="dl" href="${esc(g.p)}" rel="noopener">${esc(g.t)} — الصفحة الكاملة</a></p></section>` : ''}
+${AD_SQUARE}
 ${related.length ? `<section class="card"><h2>مواد تانية في نفس القسم</h2><ul class="list">${related.map((x) => `<li><a href="${itemUrl(x)}">${esc(x.t)}</a><span class="meta">${esc(KIND_LABEL.get(KIND_SLUG.get(x.k) || 'maqalat'))}${x.d ? ' · ' + fmtDate(x.d) : ''}</span></li>`).join('')}</ul></section>` : ''}
 ${relatedOther.length ? `<section class="card"><h2>مواد تانية لنفس الصف</h2><ul class="list">${relatedOther.map((x) => `<li><a href="${itemUrl(x)}">${esc(x.t)}</a><span class="meta">${esc(KIND_LABEL.get(KIND_SLUG.get(x.k) || 'maqalat'))}</span></li>`).join('')}</ul></section>` : ''}`;
   const ld = {
