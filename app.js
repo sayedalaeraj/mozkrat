@@ -761,8 +761,11 @@ function renderItem(g) {
   });
   if (g.img && !seenImg.has(normImg(g.img))) imgs.push(g.img);
 
-  const bodyParas = String(fullText || '').split('\n').map(x => x.trim()).filter(Boolean)
-    .map(x => `<p>${esc(x)}</p>`).join('');
+  /* وحدة إعلان بعد عنوان «نصيحة قبل الامتحان» وقبل النص اللي تحته */
+  const lines = String(fullText || '').split('\n').map(x => x.trim()).filter(Boolean);
+  const hintIdx = lines.findIndex(t => /نصيحة\s*قبل\s*الامتحان/.test(t));
+  const bodyParas = lines.map((x, i) => `<p>${esc(x)}</p>` +
+    (i === hintIdx ? '<div class="ad-slot" data-ad="item-hint" data-size="square"></div>' : '')).join('');
   const imgsHTML = imgs.length
     ? `<div class="item-imgs">${imgs.map(u => `<img src="${esc(mobileImg(u))}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`
     : '';
