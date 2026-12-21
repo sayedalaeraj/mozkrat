@@ -1,12 +1,20 @@
 {
  "version": 1,
- "generated_at": "2026-12-20T16:15:26+02:00",
+ "generated_at": "2026-12-21T12:36:33+02:00",
  "channel": {
   "handle": "@MathematicsExplanation",
   "url": "https://www.youtube.com/@mathematicsexplanation",
   "name": "السيد الأعرج"
  },
  "videos": [
+  {
+   "id": "RHsb0Ne036k",
+   "url": "https://www.youtube.com/watch?v=RHsb0Ne036k",
+   "title": "حل النموذج #الاسترشادي التاسع رياضيات #تالتة_إعدادي 2027 #الترم_الأول كاملًا | #السيد_الأعرج",
+   "published_at": "2026-12-21T12:00:23+02:00",
+   "thumbnail": "https://i.ytimg.com/vi/RHsb0Ne036k/hqdefault.jpg",
+   "duration": "15:12"
+  },
   {
    "id": "93g_K11eYqY",
    "url": "https://www.youtube.com/watch?v=93g_K11eYqY",
@@ -110,14 +118,6 @@
    "published_at": "2026-12-04T09:30:10+02:00",
    "thumbnail": "https://i.ytimg.com/vi/hPFHhlcBrss/hqdefault.jpg",
    "duration": "19:36"
-  },
-  {
-   "id": "6yW8GIqLKqM",
-   "url": "https://www.youtube.com/watch?v=6yW8GIqLKqM",
-   "title": "🔥 #مذكرة_التفوق 2027 📚 أقوى مراجعة #رياضيات من رابعة ابتدائي لثالثة إعدادي | #السيد_الأعرج",
-   "published_at": "2026-10-23T21:05:38+02:00",
-   "thumbnail": "https://i.ytimg.com/vi/6yW8GIqLKqM/hqdefault.jpg",
-   "duration": "0:54"
   }
  ]
 }
