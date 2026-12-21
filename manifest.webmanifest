@@ -1,7 +1,7 @@
 {
-  "name": "مذكرة التفوق — Mozkrat El Tafawok | رياضيات إعدادي: مذكرات ونماذج استرشادية وحلول كتب — Math Notes",
-  "short_name": "مذكرة التفوق",
-  "description": "مذكرة التفوق Mozkrat El Tafawok — مذكرات وملازم رياضيات إعدادي، نماذج استرشادية، حلول كتب وشرح فيديو. Math Notes: maths notes, models and solutions.",
+  "name": "مذكرة التفوق - Mozkrat El Tafawok - Math Notes",
+  "short_name": "مذكرة التفوق - Mozkrat El Tafawok - Math Notes",
+  "description": "مذكرة التفوق Mozkrat El Tafawok - Math Notes — مذكرات وملازم الرياضيات ونماذج الوزارة وحلولها وشرح الفيديو مع الأستاذ السيد الأعرج.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./?src=pwa",
