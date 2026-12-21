@@ -457,3 +457,5 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
   .ad-slot.ad-wide iframe.ad-frame{max-width:none}
 }
 .ad-slot iframe.ad-frame{border:0;background:transparent}
+/* وحدة الموبايل بين الأقسام: تظهر على الموبايل بس، والـ728 بتظهر على الشاشات الكبيرة بس */
+@media (min-width:768px){.ad-slot.ad-mobile-mid{display:none}}
