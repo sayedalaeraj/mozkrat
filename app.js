@@ -581,7 +581,10 @@ function renderHomeSections() {
   }
 
   /* وحدة 728×90 بين أول قسمين — بتظهر على الشاشات الكبيرة بس (styles.css) */
-  if (blocks.length > 1) blocks.splice(1, 0, '<div class="ad-slot ad-wide" data-ad="home-mid" data-size="wide"></div>');
+  /* وحدة بين أول قسمين: 728×90 على الشاشات الكبيرة، و320×50 على الموبايل */
+  if (blocks.length > 1) blocks.splice(1, 0,
+    '<div class="ad-slot ad-wide" data-ad="home-mid" data-size="wide"></div>' +
+    '<div class="ad-slot ad-mobile-mid" data-ad="home-mid-m" data-size="small"></div>');
   box.innerHTML = blocks.join('');
   if (window.initAds) { try { window.initAds(); } catch (e) { } }
   bindCards(box);
