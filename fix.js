@@ -250,7 +250,12 @@
 
   function decorateCompact(card) {
     var ico = card.querySelector('.card-ico');
-    if (!ico || ico.getAttribute('data-cover') === '1') return;
+    if (!ico) {
+      ico = document.createElement('span');
+      ico.className = 'card-ico';
+      card.insertBefore(ico, card.firstChild);
+    }
+    if (ico.getAttribute('data-cover') === '1') return;
     var kind = textOf(card, '.tag.kind') || textOf(card, '.tag');
     var grade = textOf(card, '.tag.grade');
     var img = document.createElement('img');
