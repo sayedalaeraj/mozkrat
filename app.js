@@ -580,9 +580,13 @@ function renderHomeSections() {
     blocks.push(sectionHTML('تليجرام', cards, 'data-home-tg="1"', tgs.length));
   }
 
-  /* بانر 320×50 بين أول قسمين */
-  if (blocks.length > 1) blocks.splice(1, 0,
+  /* بانرات: تحت الهيدر، بين أول قسمين، وسط الأقسام، وقبل الفوتر */
+  if (blocks.length) blocks.unshift('<div class="ad-slot" data-ad="home-top" data-size="small"></div>');
+  if (blocks.length > 2) blocks.splice(2, 0,
     '<div class="ad-slot" data-ad="home-mid" data-size="small"></div>');
+  if (blocks.length > 5) blocks.splice(5, 0,
+    '<div class="ad-slot" data-ad="home-mid2" data-size="square"></div>');
+  blocks.push('<div class="ad-slot" data-ad="home-bottom" data-size="square"></div>');
   box.innerHTML = blocks.join('');
   if (window.initAds) { try { window.initAds(); } catch (e) { } }
   bindCards(box);
@@ -779,6 +783,7 @@ function renderItem(g) {
     ${bits.length ? `<p class="lead">${esc(bits.join(' · '))}</p>` : ''}
     ${imgsHTML}
     ${bodyParas ? `<div class="item-full">${bodyParas}</div>` : ''}
+    <div class="ad-slot" data-ad="item-square" data-size="square"></div>
     <div class="ad-slot" data-ad="item-bottom" data-size="small"></div>
     <div class="item-cta">${cta}</div>`;
   if (window.initAds) { try { window.initAds(); } catch (e) { } }
@@ -1800,7 +1805,8 @@ function initSW() {
 
 /* ---------- إعلانات Adsterra: بانرات فقط (بدون popup ولا interstitial) ---------- */
 const AD_ZONES = {
-  small: { key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 }
+  small: { key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 },
+  square: { key: '919c8019ff098965e7d872af101fac5d', width: 300, height: 250 }
 };
 /* البانر دايمًا من الرابط المباشر، حتى لو التطبيق شغّال من ملفات محلية،
    عشان شبكة الإعلانات تاخد referrer https حقيقي */
