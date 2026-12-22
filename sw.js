@@ -9,7 +9,7 @@
    4) الأصول الثابتة (صور/خطوط/CSS/JS) هي الوحيدة اللي cache-first.
 */
 const SW_VERSION = '2.7';
-const CACHE = 'mozkrat-v2.9';
+const CACHE = 'mozkrat-v3.0';
 
 const SHELL = [
   './',
