@@ -131,6 +131,7 @@ function parseEntries(entries) {
     term = termOf(title, cats, body);
     let thumb = (x.media$thumbnail && x.media$thumbnail.url) || '';
     thumb = thumb.replace(/\/s\d+(-c)?\//, '/w480-h320-p-k-no-nu/');
+     if (!thumb) { const m1 = /<img[^>]+src="([^"]+)"/i.exec(html); if (m1) thumb = m1[1].replace(/\/s\d+(-c)?\//, "/w480-h320-p-k-no-nu/"); }
     const seen = new Set(); const files = [];
     const re = /<a[^>]+href="([^"]*drive\.google\.com[^"]*)"[^>]*>([\s\S]*?)<\/a>/g;
     let m;
