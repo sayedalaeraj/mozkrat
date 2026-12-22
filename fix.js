@@ -459,6 +459,10 @@
   var APP_VER = '2.0';
   function stampVersion() {
     try {
+      var el = document.getElementById('verNum');
+      if (el && el.textContent !== APP_VER) el.textContent = APP_VER;
+    } catch (e) { }
+    try {
       if (!document.body) return;
       var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
       var n;
