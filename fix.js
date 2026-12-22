@@ -176,6 +176,77 @@
 
   function bannerText(title, sub) {
     var b = bannerEls().box;
+   ملف مستقل بيتحمّل بعد app.js. أي تعديل فيه ياخد رقم إصدار جديد في index.html. */
+(function () {
+  'use strict';
+
+  /* ============ 1) تحديث فوري: فحص ملف النسخة كل 5 ثواني ============ */
+  var lastVer = null;
+  var lastCheck = 0;
+
+  function applyVersion(v) {
+    if (!v || !v.v) return false;
+    if (lastVer === null) { lastVer = v.v; return false; }
+    if (v.v === lastVer) return false;
+    lastVer = v.v;
+    try {
+      if (typeof window.refreshAll === 'function') window.refreshAll();
+      else if (typeof window.loadData === 'function') window.loadData();
+    } catch (e) { }
+    return true;
+  }
+
+  function checkVersion() {
+    if (document.hidden) return;
+    if (Date.now() - lastCheck < 1800) return;
+    lastCheck = Date.now();
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(applyVersion)
+      .catch(function () { });
+  }
+
+  /* إعادة تحميل الصفحة لو الـ service worker نزّل إصدار جديد */
+  var reloaded = false;
+  function watchSW() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (d.type === 'SW_UPDATED' && !reloaded) {
+        reloaded = true;
+        setTimeout(function () { location.reload(); }, 800);
+      }
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloaded) return;
+      reloaded = true;
+      setTimeout(function () { location.reload(); }, 800);
+    });
+  }
+
+  /* ============ 2) الإشعارات: طلب الصلاحية وتسجيل الاشتراك ============ */
+  var DISMISS_KEY = 'mt_notif_dismissed';
+
+  function bannerEls() {
+    return {
+      box: document.getElementById('notifBanner'),
+      btn: document.getElementById('notifBannerBtn'),
+      x: document.getElementById('notifBannerClose')
+    };
+  }
+
+  function hideBanner() {
+    var b = bannerEls().box;
+    if (b) b.hidden = true;
+  }
+
+  function showBanner() {
+    var b = bannerEls().box;
+    if (b) b.hidden = false;
+  }
+
+  function bannerText(title, sub) {
+    var b = bannerEls().box;
     if (!b) return;
     var t = b.querySelector('.nb-txt');
     if (!t) return;
@@ -419,7 +490,7 @@
     try { watchCards(); } catch (e) { }
     try { enhanceItem(); } catch (e) { }
     try { watchSW(); } catch (e) { }
-    setInterval(checkVersion, 5000);
+    setInterval(checkVersion, 2000);
     setTimeout(checkVersion, 1500);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) checkVersion();
