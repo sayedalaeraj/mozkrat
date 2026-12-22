@@ -44,6 +44,51 @@ self.addEventListener('activate', event => {
     /* نبلّغ الصفحات المفتوحة إن فيه إصدار جديد ات فعّل */
     try {
       const wins = await self.clients.matchAll({ type: 'window' });
+   الإصدار 1.7 — 2026-12-20
+
+   قواعد التحديث:
+   1) اسم الكاش (CACHE) بيتغير مع كل إصدار، فأول ما الـSW الجديد يتفعّل بيمسح كل الكاش القديم.
+   2) skipWaiting + clients.claim: الإصدار الجديد بياخد السيطرة فورًا من غير ما يستنى إغلاق الصفحات.
+   3) الصفحات (HTML) والبيانات (data.json / posts.json / version.json) دايمًا من الشبكة أولًا —
+      الكاش بيتستخدم بس لو مفيش إنترنت.
+   4) الأصول الثابتة (صور/خطوط/CSS/JS) هي الوحيدة اللي cache-first.
+*/
+const SW_VERSION = '2.7';
+const CACHE = 'mozkrat-v3.13';
+const SHELL = [
+  './',
+  'index.html',
+  'styles.css',
+  'app.js',
+     'fix.js?v=13',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'icon-512.png',
+  'maskable-512.png',
+  'apple-touch-icon.png'
+];
+
+/* امتدادات الأصول الثابتة اللي تتخدم من الكاش الأول */
+const STATIC_RE = /\.(css|js|mjs|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|mp3|mp4|webmanifest)$/i;
+
+/* ---------- install: تجهيز الكاش الجديد ---------- */
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.allSettled(SHELL.map(u => cache.add(new Request(u, { cache: 'reload' }))));
+    await self.skipWaiting();          /* منستناش قفل التطبيقات القديمة */
+  })());
+});
+
+/* ---------- activate: مسح كل الكاش القديم + السيطرة على الصفحات المفتوحة ---------- */
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)));
+    await self.clients.claim();
+    /* نبلّغ الصفحات المفتوحة إن فيه إصدار جديد ات فعّل */
+    try {
+      const wins = await self.clients.matchAll({ type: 'window' });
       wins.forEach(c => c.postMessage({ type: 'SW_UPDATED', version: SW_VERSION }));
     } catch (e) { }
   })());
