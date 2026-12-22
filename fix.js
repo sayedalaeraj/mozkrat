@@ -303,6 +303,7 @@
           enhanceItem();
           fillItemBody();
           fixItemImages();
+          stampVersion();
         }, 200);
       });
       mo.observe(document.body, { childList: true, subtree: true });
@@ -453,6 +454,21 @@
     try { ensureItemCover(); } catch (e) { }
   }
 
+
+  /* ============ 7) رقم إصدار التطبيق ============ */
+  var APP_VER = '2.0';
+  function stampVersion() {
+    try {
+      var nodes = [].slice.call(document.querySelectorAll('*')).filter(function (e) {
+        return e.children.length === 0 && /الإصدار\s*[0-9]/.test(e.textContent || '');
+      });
+      nodes.forEach(function (e) {
+        var t = e.textContent.replace(/الإصدار\s*[0-9.]+/, 'الإصدار ' + APP_VER);
+        if (t !== e.textContent) e.textContent = t;
+      });
+    } catch (e) { }
+  }
+
   /* ============ تشغيل ============ */
   function boot() {
     try { initNotif(); } catch (e) { }
@@ -461,6 +477,8 @@
     try { fillItemBody(); } catch (e) { }
     try { fixItemImages(); } catch (e) { }
     try { watchSW(); } catch (e) { }
+    try { stampVersion(); } catch (e) { }
+    setTimeout(stampVersion, 1500);
     setInterval(checkVersion, 2000);
     setTimeout(checkVersion, 1500);
     document.addEventListener('visibilitychange', function () {
