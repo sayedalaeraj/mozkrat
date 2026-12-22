@@ -105,6 +105,112 @@
           setBtn('تفعيل', false);
           showBanner();
           return;
+   ملف مستقل بيتحمّل بعد app.js. أي تعديل فيه ياخد رقم إصدار جديد في index.html. */
+(function () {
+  'use strict';
+
+  /* ============ 1) تحديث فوري: فحص ملف النسخة كل 5 ثواني ============ */
+  var lastVer = null;
+  var lastCheck = 0;
+
+  function applyVersion(v) {
+    if (!v || !v.v) return false;
+    if (lastVer === null) { lastVer = v.v; return false; }
+    if (v.v === lastVer) return false;
+    lastVer = v.v;
+    try {
+      if (typeof window.refreshAll === 'function') window.refreshAll();
+      else if (typeof window.loadData === 'function') window.loadData();
+    } catch (e) { }
+    return true;
+  }
+
+  function checkVersion() {
+    if (document.hidden) return;
+    if (Date.now() - lastCheck < 4500) return;
+    lastCheck = Date.now();
+    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(applyVersion)
+      .catch(function () { });
+  }
+
+  /* إعادة تحميل الصفحة لو الـ service worker نزّل إصدار جديد */
+  var reloaded = false;
+  function watchSW() {
+    if (!('serviceWorker' in navigator)) return;
+    navigator.serviceWorker.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (d.type === 'SW_UPDATED' && !reloaded) {
+        reloaded = true;
+        setTimeout(function () { location.reload(); }, 800);
+      }
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (reloaded) return;
+      reloaded = true;
+      setTimeout(function () { location.reload(); }, 800);
+    });
+  }
+
+  /* ============ 2) الإشعارات: طلب الصلاحية وتسجيل الاشتراك ============ */
+  var DISMISS_KEY = 'mt_notif_dismissed';
+
+  function bannerEls() {
+    return {
+      box: document.getElementById('notifBanner'),
+      btn: document.getElementById('notifBannerBtn'),
+      x: document.getElementById('notifBannerClose')
+    };
+  }
+
+  function hideBanner() {
+    var b = bannerEls().box;
+    if (b) b.hidden = true;
+  }
+
+  function showBanner() {
+    var b = bannerEls().box;
+    if (b) b.hidden = false;
+  }
+
+  function bannerText(title, sub) {
+    var b = bannerEls().box;
+    if (!b) return;
+    var t = b.querySelector('.nb-txt');
+    if (!t) return;
+    t.innerHTML = '<strong></strong><span></span>';
+    t.querySelector('strong').textContent = title;
+    t.querySelector('span').textContent = sub;
+  }
+
+  function setBtn(label, disabled) {
+    var btn = bannerEls().btn;
+    if (!btn) return;
+    btn.textContent = label;
+    btn.disabled = !!disabled;
+  }
+
+  function pushOS(fn) {
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    window.OneSignalDeferred.push(fn);
+  }
+
+  function refreshNotifState() {
+    var perm = (typeof Notification !== 'undefined') ? Notification.permission : 'unsupported';
+    if (perm === 'unsupported') { hideBanner(); return; }
+    pushOS(function (OneSignal) {
+      try {
+        var sub = OneSignal.User && OneSignal.User.PushSubscription;
+        var on = !!(sub && (sub.optedIn || sub.id));
+        if (on) { hideBanner(); return; }
+        var dismissed = false;
+        try { dismissed = localStorage.getItem(DISMISS_KEY) === '1'; } catch (e) { }
+        if (perm === 'granted') {
+          bannerText('الإشعارات مش متسجّلة', 'دوس تفعيل عشان الاشتراك يتسجل ويوصلك كل جديد.');
+          setBtn('تفعيل', false);
+          showBanner();
+          return;
         }
         if (perm === 'denied') {
           bannerText('الإشعارات مقفولة من إعدادات المتصفح', 'افتح إعدادات الموقع في كروم واسمح بالإشعارات، وبعدها ارجع هنا.');
@@ -267,16 +373,51 @@
     try {
       var mo = new MutationObserver(function () {
         if (timer) return;
-        timer = setTimeout(function () { timer = null; decorate(document); }, 200);
+        timer = setTimeout(function () {
+          timer = null;
+          decorate(document);
+          enhanceItem();
+        }, 200);
       });
       mo.observe(document.body, { childList: true, subtree: true });
     } catch (e) { }
+  }
+
+  /* ============ 4) غلاف في صفحة تفاصيل العنصر اللي مالوش صورة ============ */
+  function enhanceItem() {
+    var body = document.getElementById('itemBody');
+    if (!body) return;
+    if (body.getAttribute('data-cover-done') === '1') return;
+    var titleEl = body.querySelector('.item-title');
+    if (!titleEl) return;
+    var title = (titleEl.textContent || '').trim();
+    var item = null;
+    try {
+      var list = (typeof DATA !== 'undefined' && DATA.items) ? DATA.items : [];
+      for (var i = 0; i < list.length; i++) {
+        if ((list[i].t || '').trim() === title) { item = list[i]; break; }
+      }
+    } catch (e) { return; }
+    if (!item) return;
+    if (item.img) return;
+    if (body.querySelector('.item-full img')) return;
+    body.setAttribute('data-cover-done', '1');
+    var img = document.createElement('img');
+    img.className = 'item-cover';
+    img.loading = 'lazy';
+    img.alt = '';
+    img.src = coverFor(item.k || '', item.g || '');
+    img.style.cssText = 'width:100%;max-width:560px;border-radius:16px;display:block;margin:14px auto 6px';
+    var anchor = body.querySelector('.item-share');
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(img, anchor.nextSibling);
+    else body.insertBefore(img, body.firstChild);
   }
 
   /* ============ تشغيل ============ */
   function boot() {
     try { initNotif(); } catch (e) { }
     try { watchCards(); } catch (e) { }
+    try { enhanceItem(); } catch (e) { }
     try { watchSW(); } catch (e) { }
     setInterval(checkVersion, 5000);
     setTimeout(checkVersion, 1500);
