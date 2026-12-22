@@ -233,13 +233,43 @@
     thumb.appendChild(img);
   }
 
+
+  function coverForCompact(kind, grade) {
+    var label = String(kind || 'مذكرة').split(' ')[0];
+    var p = pickPalette(kind || '');
+    var svg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">' +
+      '<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">' +
+      '<stop offset="0" stop-color="' + p[0] + '"/><stop offset="1" stop-color="' + p[1] + '"/></linearGradient></defs>' +
+      '<rect width="120" height="120" rx="16" fill="url(#g)"/>' +
+      '<circle cx="104" cy="16" r="30" fill="' + p[2] + '" opacity="0.18"/>' +
+      '<text x="60" y="74" text-anchor="middle" font-family="Cairo, Tahoma, Arial, sans-serif" font-size="46" font-weight="700" fill="' + p[2] + '">' + esc(label) + '</text>' +
+      '</svg>';
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+
+  function decorateCompact(card) {
+    var ico = card.querySelector('.card-ico');
+    if (!ico || ico.getAttribute('data-cover') === '1') return;
+    var kind = textOf(card, '.tag.kind') || textOf(card, '.tag');
+    var grade = textOf(card, '.tag.grade');
+    var img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.src = coverForCompact(kind, grade);
+    img.style.cssText = 'width:100%;height:100%;object-fit:cover;border-radius:10px;display:block';
+    ico.innerHTML = '';
+    ico.appendChild(img);
+    ico.setAttribute('data-cover', '1');
+  }
+
   function decorate(root) {
     var scope = root && root.querySelectorAll ? root : document;
     var cards = scope.querySelectorAll('.card');
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
       var thumb = card.querySelector('.lf-thumb') || card.querySelector('.thumb') || card.querySelector('.card-thumb');
-      if (!thumb) continue;
+      if (!thumb) { decorateCompact(card); continue; }
       if (thumb.getAttribute('data-cover') === '1') continue;
       if (card.getAttribute('data-cover') === '1') continue;
       var img = thumb.querySelector('img');
@@ -279,36 +309,33 @@
     } catch (e) { }
   }
 
-  /* ============ 4) غلاف في صفحة تفاصيل العنصر اللي مالوش صورة ============ */
-  function enhanceItem() {
+  /* ============ 4) غلاف في صفحة تفاصيل العنصر اللي مالوش صورة أو صورته مكسورة ============ */
+  function ensureItemCover() {
     var body = document.getElementById('itemBody');
     if (!body) return;
-    if (body.getAttribute('data-cover-done') === '1') return;
+    if (body.querySelector('img.item-cover')) return;
+    var imgs = [].slice.call(body.querySelectorAll('img'));
+    var visible = imgs.filter(function (i) {
+      return i.getAttribute('data-broken') !== '1' && i.style.display !== 'none';
+    });
+    if (visible.length) return;
     var titleEl = body.querySelector('.item-title');
     if (!titleEl) return;
-    var title = (titleEl.textContent || '').trim();
-    var item = null;
-    try {
-      var list = (typeof DATA !== 'undefined' && DATA.items) ? DATA.items : [];
-      for (var i = 0; i < list.length; i++) {
-        if ((list[i].t || '').trim() === title) { item = list[i]; break; }
-      }
-    } catch (e) { return; }
-    if (!item) return;
-    if (item.img) return;
-    if (body.querySelector('.item-full img')) return;
-    body.setAttribute('data-cover-done', '1');
+    var item = findDataItem((titleEl.textContent || '').trim());
+    var kind = item ? (item.k || '') : (textOf(body, '.tag.kind') || '');
+    var grade = item ? (item.g || '') : (textOf(body, '.tag.grade') || '');
     var img = document.createElement('img');
     img.className = 'item-cover';
     img.loading = 'lazy';
     img.alt = '';
-    img.src = coverFor(item.k || '', item.g || '');
+    img.src = coverFor(kind, grade);
     img.style.cssText = 'width:100%;max-width:560px;border-radius:16px;display:block;margin:14px auto 6px';
     var anchor = body.querySelector('.item-share');
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(img, anchor.nextSibling);
     else body.insertBefore(img, body.firstChild);
   }
 
+  function enhanceItem() { ensureItemCover(); }
 
   /* ============ 5) تعبئة نص المقال لو لسه مش موجود في posts.json ============ */
   var FEED_TTL = 60000, feedCache = null, feedAt = 0;
@@ -414,11 +441,16 @@
       (function (img) {
         if (img.getAttribute('data-fxi') === '1') return;
         img.setAttribute('data-fxi', '1');
-        var hide = function () { img.style.display = 'none'; img.setAttribute('data-broken', '1'); };
+        var hide = function () {
+          img.style.display = 'none';
+          img.setAttribute('data-broken', '1');
+          try { ensureItemCover(); } catch (e) { }
+        };
         img.addEventListener('error', hide);
         if (img.complete && img.naturalWidth === 0) hide();
       })(imgs[i]);
     }
+    try { ensureItemCover(); } catch (e) { }
   }
 
   /* ============ تشغيل ============ */
