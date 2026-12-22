@@ -271,6 +271,8 @@
           timer = null;
           decorate(document);
           enhanceItem();
+          fillItemBody();
+          fixItemImages();
         }, 200);
       });
       mo.observe(document.body, { childList: true, subtree: true });
@@ -307,11 +309,125 @@
     else body.insertBefore(img, body.firstChild);
   }
 
+
+  /* ============ 5) تعبئة نص المقال لو لسه مش موجود في posts.json ============ */
+  var FEED_TTL = 60000, feedCache = null, feedAt = 0;
+
+  function loadFeed(cb) {
+    var now = Date.now();
+    if (feedCache && now - feedAt < FEED_TTL) { cb(feedCache); return; }
+    var name = 'mtFixFeed' + now;
+    var s = document.createElement('script');
+    var done = false;
+    var finish = function (data) {
+      if (done) return;
+      done = true;
+      try { delete window[name]; } catch (e) { window[name] = undefined; }
+      try { s.remove(); } catch (e) { }
+      if (data) { feedCache = data; feedAt = Date.now(); }
+      cb(data);
+    };
+    window[name] = function (feed) { finish((feed && feed.feed && feed.feed.entry) || []); };
+    s.src = 'https://akhbaronasayed.blogspot.com/feeds/posts/default?alt=json-in-script&max-results=15&callback=' + name;
+    s.onerror = function () { finish(null); };
+    setTimeout(function () { finish(null); }, 9000);
+    document.head.appendChild(s);
+  }
+
+  function htmlToText(html) {
+    var t = String(html || '')
+      .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(p|div|h[1-6]|li|tr)>/gi, '\n')
+      .replace(/<[^>]+>/g, ' ');
+    var ta = document.createElement('textarea');
+    ta.innerHTML = t;
+    return ta.value.replace(/[ \t\u00a0]+/g, ' ').split('\n')
+      .map(function (x) { return x.trim(); })
+      .filter(function (x) { return x.length > 0; });
+  }
+
+  function escHtml(x) {
+    return String(x).replace(/[&<>]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c];
+    });
+  }
+
+  function findDataItem(title) {
+    try {
+      var list = (typeof DATA !== 'undefined' && DATA.items) ? DATA.items : [];
+      for (var i = 0; i < list.length; i++) {
+        if ((list[i].t || '').trim() === title) return list[i];
+      }
+    } catch (e) { }
+    return null;
+  }
+
+  function fillItemBody() {
+    var body = document.getElementById('itemBody');
+    if (!body || body.getAttribute('data-fill') === 'done') return;
+    var full = body.querySelector('.item-full');
+    if (full && full.textContent.replace(/\s+/g, ' ').trim().length > 60) {
+      body.setAttribute('data-fill', 'done');
+      return;
+    }
+    var titleEl = body.querySelector('.item-title');
+    if (!titleEl) return;
+    var item = findDataItem((titleEl.textContent || '').trim());
+    if (!item || !item.p) return;
+    body.setAttribute('data-fill', 'done');
+    loadFeed(function (entries) {
+      if (!entries || !entries.length) return;
+      var e = null;
+      for (var i = 0; i < entries.length; i++) {
+        var links = entries[i].link || [];
+        for (var j = 0; j < links.length; j++) {
+          if (links[j].rel === 'alternate' && links[j].href === item.p) { e = entries[i]; break; }
+        }
+        if (e) break;
+      }
+      if (!e) return;
+      var html = (e.content && e.content.$t) || (e.summary && e.summary.$t) || '';
+      var lines = htmlToText(html).filter(function (l) {
+        return l.indexOf('كتب السيد الأعرج') < 0 && l.indexOf('اقرأ') !== 0;
+      });
+      if (!lines.length) return;
+      var div = document.createElement('div');
+      div.className = 'item-full';
+      div.innerHTML = lines.map(function (l) { return '<p>' + escHtml(l) + '</p>'; }).join('');
+      if (full && full.parentNode) full.parentNode.replaceChild(div, full);
+      else {
+        var anchor = body.querySelector('.item-share');
+        if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(div, anchor.nextSibling);
+        else body.appendChild(div);
+      }
+      setTimeout(fixItemImages, 300);
+    });
+  }
+
+  /* ============ 6) إخفاء الصور المكسورة عشان ما تسبش فراغ ============ */
+  function fixItemImages() {
+    var body = document.getElementById('itemBody');
+    if (!body) return;
+    var imgs = body.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+      (function (img) {
+        if (img.getAttribute('data-fxi') === '1') return;
+        img.setAttribute('data-fxi', '1');
+        var hide = function () { img.style.display = 'none'; img.setAttribute('data-broken', '1'); };
+        img.addEventListener('error', hide);
+        if (img.complete && img.naturalWidth === 0) hide();
+      })(imgs[i]);
+    }
+  }
+
   /* ============ تشغيل ============ */
   function boot() {
     try { initNotif(); } catch (e) { }
     try { watchCards(); } catch (e) { }
     try { enhanceItem(); } catch (e) { }
+    try { fillItemBody(); } catch (e) { }
+    try { fixItemImages(); } catch (e) { }
     try { watchSW(); } catch (e) { }
     setInterval(checkVersion, 2000);
     setTimeout(checkVersion, 1500);
