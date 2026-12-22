@@ -580,13 +580,7 @@ function renderHomeSections() {
     blocks.push(sectionHTML('تليجرام', cards, 'data-home-tg="1"', tgs.length));
   }
 
-  /* وحدة 728×90 بين أول قسمين — بتظهر على الشاشات الكبيرة بس (styles.css) */
-  /* وحدة بين أول قسمين: 728×90 على الشاشات الكبيرة، و320×50 على الموبايل */
-  if (blocks.length > 1) blocks.splice(1, 0,
-    '<div class="ad-slot ad-wide" data-ad="home-mid" data-size="wide"></div>' +
-    '<div class="ad-slot ad-mobile-mid" data-ad="home-mid-m" data-size="small"></div>');
   box.innerHTML = blocks.join('');
-  if (window.initAds) { try { window.initAds(); } catch (e) { } }
   bindCards(box);
   $$('[data-tgid]', box).forEach(el => el.addEventListener('click', () => {
     const p = (DATA.tg || []).find(x => x.id === el.dataset.tgid);
@@ -761,11 +755,8 @@ function renderItem(g) {
   });
   if (g.img && !seenImg.has(normImg(g.img))) imgs.push(g.img);
 
-  /* وحدة إعلان بعد عنوان «نصيحة قبل الامتحان» وقبل النص اللي تحته */
   const lines = String(fullText || '').split('\n').map(x => x.trim()).filter(Boolean);
-  const hintIdx = lines.findIndex(t => /نصيحة\s*قبل\s*الامتحان/.test(t));
-  const bodyParas = lines.map((x, i) => `<p>${esc(x)}</p>` +
-    (i === hintIdx ? '<div class="ad-slot" data-ad="item-hint" data-size="square"></div>' : '')).join('');
+  const bodyParas = lines.map(x => `<p>${esc(x)}</p>`).join('');
   const imgsHTML = imgs.length
     ? `<div class="item-imgs">${imgs.map(u => `<img src="${esc(mobileImg(u))}" alt="" loading="lazy" referrerpolicy="no-referrer">`).join('')}</div>`
     : '';
@@ -784,9 +775,7 @@ function renderItem(g) {
     ${bits.length ? `<p class="lead">${esc(bits.join(' · '))}</p>` : ''}
     ${imgsHTML}
     ${bodyParas ? `<div class="item-full">${bodyParas}</div>` : ''}
-    <div class="ad-slot" data-ad="item-square" data-size="square"></div>
     <div class="item-cta">${cta}</div>`;
-  if (window.initAds) { try { window.initAds(); } catch (e) { } }
   const back = $('#itemBack');
   if (back) back.onclick = () => go(state.prevTab || 'lib');
   const sh = $('#itemShare');
@@ -1803,88 +1792,10 @@ function initSW() {
 }
 
 
-/* ---------- إعلانات Adsterra: بانرات فقط (بدون popup ولا interstitial) ---------- */
-const AD_ZONES = {
-  small: { key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 },
-  square: { key: 'a298a06020f9739089bd73a033b3b2e1', width: 300, height: 250 },
-  wide: { key: '8ea7715ed2ed86e3d5428e08abfa8f48', width: 728, height: 90, isolate: true }
-};
-/* البانر دايمًا من الرابط المباشر، حتى لو التطبيق شغّال من ملفات محلية،
-   عشان شبكة الإعلانات تاخد referrer https حقيقي */
 
-function mountAdSlot(slot) {
-  if (!slot || slot.dataset.loaded) return;
-  const z = AD_ZONES[slot.dataset.size || 'small'];
-  if (!z || !z.key) { slot.hidden = true; return; }
-  slot.dataset.loaded = '1';
-
-  /* الوحدة اللي ليها مقاس مختلف على نفس الصفحة بتتحمّل جوه إطار مستقل،
-     عشان atOptions ما يتلخبطش بين وحدة ووحدة */
-  if (z.isolate) {
-    const f = document.createElement('iframe');
-    f.className = 'ad-frame';
-    f.title = 'إعلان';
-    f.width = z.width;
-    f.height = z.height;
-    f.scrolling = 'no';
-    f.loading = 'lazy';
-    f.style.width = z.width + 'px';
-    f.style.height = z.height + 'px';
-    f.src = 'ad.html?k=' + z.key + '&w=' + z.width + '&h=' + z.height;
-    slot.appendChild(f);
-    return;
-  }
-
-  /* Adsterra tag runs directly in this page, not in a wrapper iframe. */
-  window.atOptions = {
-    key: z.key,
-    format: 'iframe',
-    height: z.height,
-    width: z.width,
-    params: {}
-  };
-  const tag = document.createElement('script');
-  tag.type = 'text/javascript';
-  tag.setAttribute('data-cfasync', 'false');
-  tag.src = `https://bauval.org/22/${z.key}`;
-  slot.appendChild(tag);
-
-  let tries = 0;
-  const check = () => {
-    tries++;
-    const filled = !!slot.querySelector('iframe, img, ins');
-    if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
-    if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
-    setTimeout(check, 3000);
-  };
-  setTimeout(check, 3000);
-}
-function initAds() {
-  const slots = Array.from(document.querySelectorAll('.ad-slot'));
-  if (!slots.length) return;
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) { mountAdSlot(e.target); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '250px 0px' });
-    slots.forEach((s) => io.observe(s));
-  } else {
-    slots.forEach(mountAdSlot);
-  }
-}
-window.initAds = initAds;
-
-/* الإطار المستقل بيقول لنا لو مفيش إعلان اتعرّض: نخفي المكان بدل ما يبان فراغ */
-window.addEventListener('message', (ev) => {
-  if (ev.data !== 'mozkrat-ad-empty') return;
-  Array.from(document.querySelectorAll('.ad-slot iframe.ad-frame')).forEach((f) => {
-    if (f.contentWindow === ev.source) { const sl = f.closest('.ad-slot'); if (sl) sl.hidden = true; }
-  });
-});
 
 document.addEventListener('DOMContentLoaded', () => {
-  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif', 'initAds'].forEach(fn => {
+  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif'].forEach(fn => {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
   });
   loadData().then(() => {
