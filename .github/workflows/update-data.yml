@@ -27,48 +27,17 @@ jobs:
           node-version: '20'
       - name: بناء data.json من المدونة ويوتيوب
         run: node build-data.mjs
+      - name: كتابة ملف النسخة version.json
+        run: |
+          node -e "const fs=require('fs'),c=require('crypto');const b=fs.readFileSync('data.json');const h=c.createHash('sha1').update(b).digest('hex').slice(0,12);let t=new Date().toISOString();try{t=JSON.parse(b.toString()).builtAt||t}catch(e){}fs.writeFileSync('version.json',JSON.stringify({v:h,t:t})+'\n');"
       - name: حفظ التغييرات
-        id: commit
         run: |
           git config user.name "mozkrat-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for f in data.json posts.json feeds/tiktok.json feeds/youtube.json; do
-            if [ -f "$f" ]; then git add "$f"; fi
-          done
-          for f in tt-*.jpg; do
-            if [ -f "$f" ]; then git add "$f"; fi
-          done
+          git add data.json version.json
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في البيانات"
-            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             git commit -m "تحديث تلقائي للبيانات"
             git push
-            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: إشعار تطبيق أندرويد بالجديد (ntfy)
-        if: steps.commit.outputs.changed == 'true'
-        run: |
-          curl -sS -X POST \
-            -H "Title: مذكرة التفوق" \
-            -H "Tags: books" \
-            --data-binary "جديد على مذكرة التفوق — افتح وشوف" \
-            https://ntfy.sh/mozkrat-f801234d282af781f1f169e881c58998 || true
-      - name: إشعار المشتركين بالجديد
-        if: steps.commit.outputs.changed == 'true'
-        env:
-          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
-          ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_API_KEY }}
-        run: |
-          if [ -z "$ONESIGNAL_APP_ID" ] || [ -z "$ONESIGNAL_API_KEY" ]; then
-            echo "مفاتيح OneSignal غير مضبوطة — تم تخطي الإشعار"
-            exit 0
-          fi
-          body=$(printf '{"app_id":"%s","included_segments":["Subscribed Users"],"headings":{"ar":"مذكرة التفوق","en":"Mozkrat"},"contents":{"ar":"جديد على مذكرة التفوق — افتح وشوف","en":"New content"},"url":"https://sayedalaeraj.github.io/mozkrat/"}' "$ONESIGNAL_APP_ID")
-          echo "إرسال إشعار..."
-          curl -sS -X POST https://api.onesignal.com/notifications \
-            -H "Content-Type: application/json; charset=utf-8" \
-            -H "Authorization: Key $ONESIGNAL_API_KEY" \
-            -d "$body" | tee /tmp/os-resp.json
-          echo
-          python3 -c "import json;d=json.load(open('/tmp/os-resp.json'));print('id=',d.get('id'),'recipients=',d.get('recipients'),'errors=',d.get('errors'))" || true
