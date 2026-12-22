@@ -580,7 +580,11 @@ function renderHomeSections() {
     blocks.push(sectionHTML('تليجرام', cards, 'data-home-tg="1"', tgs.length));
   }
 
+  /* بانر 320×50 بين أول قسمين */
+  if (blocks.length > 1) blocks.splice(1, 0,
+    '<div class="ad-slot" data-ad="home-mid" data-size="small"></div>');
   box.innerHTML = blocks.join('');
+  if (window.initAds) { try { window.initAds(); } catch (e) { } }
   bindCards(box);
   $$('[data-tgid]', box).forEach(el => el.addEventListener('click', () => {
     const p = (DATA.tg || []).find(x => x.id === el.dataset.tgid);
@@ -775,7 +779,9 @@ function renderItem(g) {
     ${bits.length ? `<p class="lead">${esc(bits.join(' · '))}</p>` : ''}
     ${imgsHTML}
     ${bodyParas ? `<div class="item-full">${bodyParas}</div>` : ''}
+    <div class="ad-slot" data-ad="item-bottom" data-size="small"></div>
     <div class="item-cta">${cta}</div>`;
+  if (window.initAds) { try { window.initAds(); } catch (e) { } }
   const back = $('#itemBack');
   if (back) back.onclick = () => go(state.prevTab || 'lib');
   const sh = $('#itemShare');
@@ -1792,10 +1798,61 @@ function initSW() {
 }
 
 
+/* ---------- إعلانات Adsterra: بانرات فقط (بدون popup ولا interstitial) ---------- */
+const AD_ZONES = {
+  small: { key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 }
+};
+/* البانر دايمًا من الرابط المباشر، حتى لو التطبيق شغّال من ملفات محلية،
+   عشان شبكة الإعلانات تاخد referrer https حقيقي */
 
+function mountAdSlot(slot) {
+  if (!slot || slot.dataset.loaded) return;
+  const z = AD_ZONES[slot.dataset.size || 'small'];
+  if (!z || !z.key) { slot.hidden = true; return; }
+  slot.dataset.loaded = '1';
+
+  /* Adsterra tag runs directly in this page, not in a wrapper iframe. */
+  window.atOptions = {
+    key: z.key,
+    format: 'iframe',
+    height: z.height,
+    width: z.width,
+    params: {}
+  };
+  const tag = document.createElement('script');
+  tag.type = 'text/javascript';
+  tag.setAttribute('data-cfasync', 'false');
+  tag.src = `https://bauval.org/22/${z.key}`;
+  slot.appendChild(tag);
+
+  let tries = 0;
+  const check = () => {
+    tries++;
+    const filled = !!slot.querySelector('iframe, img, ins');
+    if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
+    if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
+    setTimeout(check, 3000);
+  };
+  setTimeout(check, 3000);
+}
+function initAds() {
+  const slots = Array.from(document.querySelectorAll('.ad-slot'));
+  if (!slots.length) return;
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) { mountAdSlot(e.target); io.unobserve(e.target); }
+      });
+    }, { rootMargin: '250px 0px' });
+    slots.forEach((s) => io.observe(s));
+  } else {
+    slots.forEach(mountAdSlot);
+  }
+}
+window.initAds = initAds;
 
 document.addEventListener('DOMContentLoaded', () => {
-  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif'].forEach(fn => {
+  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif', 'initAds'].forEach(fn => {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
   });
   loadData().then(() => {

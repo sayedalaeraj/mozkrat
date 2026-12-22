@@ -441,3 +441,8 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .item-full p{margin:0 0 12px}
 [data-theme="dark"] .share-pill{background:var(--card);border-color:var(--line);color:var(--gold)}
 [data-theme="dark"] .item-imgs img{border-color:var(--line);background:#15201b}
+
+/* ---------- بانرات أدسترا (بانر 320×50 بس) ---------- */
+.ad-slot{display:flex;justify-content:center;align-items:center;margin:16px 0;min-height:50px}
+.ad-slot[hidden]{display:none!important}
+.ad-slot iframe{max-width:100%;border:0}
