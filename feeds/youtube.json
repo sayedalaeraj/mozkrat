@@ -1,12 +1,20 @@
 {
  "version": 1,
- "generated_at": "2026-12-21T12:36:33+02:00",
+ "generated_at": "2026-12-22T15:33:23+02:00",
  "channel": {
   "handle": "@MathematicsExplanation",
   "url": "https://www.youtube.com/@mathematicsexplanation",
   "name": "السيد الأعرج"
  },
  "videos": [
+  {
+   "id": "MfXkLb-XocA",
+   "url": "https://www.youtube.com/watch?v=MfXkLb-XocA",
+   "title": "تطبيق #مذكرة_التفوق 2027 📱 | تحميل APK مجانًا ومذكرات وحلول امتحانات #الرياضيات لجميع الصفوف",
+   "published_at": "2026-12-22T15:00:39+02:00",
+   "thumbnail": "https://i.ytimg.com/vi/MfXkLb-XocA/hqdefault.jpg",
+   "duration": null
+  },
   {
    "id": "RHsb0Ne036k",
    "url": "https://www.youtube.com/watch?v=RHsb0Ne036k",
