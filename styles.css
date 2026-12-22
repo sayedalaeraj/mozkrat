@@ -441,21 +441,3 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .item-full p{margin:0 0 12px}
 [data-theme="dark"] .share-pill{background:var(--card);border-color:var(--line);color:var(--gold)}
 [data-theme="dark"] .item-imgs img{border-color:var(--line);background:#15201b}
-
-/* ---------- إعلانات Adsterra (بانرات فقط) ---------- */
-.ad-slot{display:flex;justify-content:center;align-items:center;margin:14px auto;max-width:100%;overflow:hidden}
-.ad-slot:empty{margin:0;min-height:1px;padding:0}
-.ad-slot .ad-frame{max-width:100%;overflow:hidden;border-radius:14px;background:var(--card);border:1px solid var(--line)}
-.ad-slot iframe{max-width:100%;border:0;display:block;margin:0 auto}
-[data-theme="dark"] .ad-slot .ad-frame{background:#15201b;border-color:var(--line)}
-
-/* ---------- إعلانات: وحدة عريضة 728×90 ---------- */
-.ad-slot.ad-wide{display:none}
-@media (min-width:768px){
-  /* العرض الأصلي 728 أكبر من عمود المحتوى (688)، فبنطلعها من العمود للطرفين بالتساوي */
-  .ad-slot.ad-wide{display:flex;max-width:none;width:728px;overflow:visible;margin-inline:calc((100% - 728px)/2)}
-  .ad-slot.ad-wide iframe.ad-frame{max-width:none}
-}
-.ad-slot iframe.ad-frame{border:0;background:transparent}
-/* وحدة الموبايل بين الأقسام: تظهر على الموبايل بس، والـ728 بتظهر على الشاشات الكبيرة بس */
-@media (min-width:768px){.ad-slot.ad-mobile-mid{display:none}}
