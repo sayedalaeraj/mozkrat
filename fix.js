@@ -459,13 +459,16 @@
   var APP_VER = '2.0';
   function stampVersion() {
     try {
-      var nodes = [].slice.call(document.querySelectorAll('*')).filter(function (e) {
-        return e.children.length === 0 && /الإصدار\s*[0-9]/.test(e.textContent || '');
-      });
-      nodes.forEach(function (e) {
-        var t = e.textContent.replace(/الإصدار\s*[0-9.]+/, 'الإصدار ' + APP_VER);
-        if (t !== e.textContent) e.textContent = t;
-      });
+      if (!document.body) return;
+      var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+      var n;
+      while ((n = walker.nextNode())) {
+        var v = n.nodeValue || '';
+        if (/الإصدار\s*[0-9]/.test(v)) {
+          var nv = v.replace(/الإصدار\s*[0-9.]+/, 'الإصدار ' + APP_VER);
+          if (nv !== v) n.nodeValue = nv;
+        }
+      }
     } catch (e) { }
   }
 
