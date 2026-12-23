@@ -72,3 +72,12 @@
 .asst-cta span:last-child{min-width:0;display:block}
 .asst-cta strong{display:block;font-size:13px;line-height:1.4;color:#fff}
 .asst-cta small{display:block;font-size:10.6px;line-height:1.5;color:rgba(255,255,255,.78);margin-top:1px}
+
+/* سطر عربي جوه كارت الحل (سطر التحقق) */
+.asst-eq-rtl{
+  font-size:12.3px;font-weight:600;color:var(--ink-2);
+  line-height:1.7;letter-spacing:0;
+}
+.asst-answer-rtl{display:block;text-align:start}
+.asst-answer-rtl div{font-size:12.8px;font-weight:700;color:#fff6d6;line-height:1.65;margin-top:2px}
+[data-theme="dark"] .asst-eq-rtl{color:var(--ink-2)}
