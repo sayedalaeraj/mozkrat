@@ -370,9 +370,9 @@
 
     if (a.n === 0) {
       if (b.n === 0) {
-        return { ok: true, infinite: true, steps: steps, answer: 'أي قيمة لـ س بتخلي المعادلة صح — عدد لا نهائي من الحلول.' };
+        return { ok: true, infinite: true, arabic: true, steps: steps, answer: 'أي قيمة لـ س بتخلي المعادلة صح — عدد لا نهائي من الحلول.' };
       }
-      return { ok: true, none: true, steps: steps, answer: 'مفيش حل: المعادلة بتوصل لرقم مش صح، فمفيش قيمة لـ س تحققها.' };
+      return { ok: true, none: true, arabic: true, steps: steps, answer: 'مفيش حل: المعادلة بتوصل لرقم مش صح، فمفيش قيمة لـ س تحققها.' };
     }
 
     var moved = LF(a, R0);
@@ -392,7 +392,7 @@
 
     var lv = rnum(radd(rmul(L.a, x), L.b));
     var rv = rnum(radd(rmul(Rr.a, x), Rr.b));
-    steps.push({ label: 'التحقق بالتعويض', math: 'الطرف الشمال = ' + fmtNum(lv) + ' ، الطرف اليمين = ' + fmtNum(rv) + (Math.abs(lv - rv) < 1e-9 ? ' ✓' : '') });
+    steps.push({ label: 'التحقق بالتعويض', arabic: true, math: 'الطرف الشمال = ' + fmtNum(lv) + ' ، الطرف اليمين = ' + fmtNum(rv) + (Math.abs(lv - rv) < 1e-9 ? ' ✓' : '') });
 
     return { ok: true, x: x, steps: steps, answer: 'س = ' + numText(x) };
   }
@@ -415,6 +415,11 @@
   }
   function scrollLog() { var l = log(); if (l) l.scrollTop = l.scrollHeight; }
 
+  /* عزل الحروف العربية جوه سطر رياضي عشان الترتيب ما يتلخبطش */
+  function ltrSafe(s) {
+    return String(s == null ? '' : s).replace(/[\u0600-\u06FF]+/g, function (m) { return '\u200E' + m + '\u200E'; });
+  }
+
   function renderSolve(text) {
     var r = solveLinear(text);
     if (!r.ok) { botMsg(r.reason); scrollLog(); return; }
@@ -422,10 +427,16 @@
     box.className = 'amsg bot asst-solve';
     var html = '';
     r.steps.forEach(function (s, i) {
-      html += '<div class="asst-step"><span class="asst-sl">' + arNum(i + 1) + '</span><div><small>' + escHtml(s.label) + '</small>' +
-        '<div class="asst-eq" dir="ltr">' + escHtml(s.math) + '</div></div></div>';
+      var line = s.arabic
+        ? '<div class="asst-eq asst-eq-rtl" dir="rtl">' + escHtml(s.math) + '</div>'
+        : '<div class="asst-eq" dir="ltr">' + escHtml(ltrSafe(s.math)) + '</div>';
+      html += '<div class="asst-step"><span class="asst-sl">' + arNum(i + 1) + '</span><div><small>' +
+        escHtml(s.label) + '</small>' + line + '</div></div>';
     });
-    html += '<div class="asst-answer"><small>الحل</small><div dir="ltr">' + escHtml(r.answer) + '</div></div>';
+    var ans = r.arabic
+      ? '<div class="asst-answer asst-answer-rtl"><small>النتيجة</small><div dir="rtl">' + escHtml(r.answer) + '</div></div>'
+      : '<div class="asst-answer"><small>الحل</small><div dir="ltr">' + escHtml(ltrSafe(r.answer)) + '</div></div>';
+    html += ans;
     html += '<p class="asst-tip">الحل ده بالخطوات جوّه التطبيق، من غير إنترنت. لو المعادلة مش زي المكتوبة، اكتبها بالشكل: 2س+5=15</p>';
     box.innerHTML = html;
     log().appendChild(box);
@@ -577,26 +588,30 @@
       });
     }
 
+    function addProChips() {
+      setTimeout(function () {
+        var chips = document.getElementById('assistChips');
+        if (!chips || chips.dataset.pro) return;
+        chips.dataset.pro = '1';
+        var extra = [
+          { t: '✍️ حل معادلة', q: '2س+5=15' },
+          { t: '📚 مذكرة تالتة إعدادي ترم أول', q: 'مذكرة تالتة إعدادي ترم أول' }
+        ];
+        extra.forEach(function (x) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = x.t;
+          b.addEventListener('click', function () { window.assistAsk(x.q); });
+          chips.insertBefore(b, chips.firstChild);
+        });
+      }, 80);
+    }
+
     var fab = document.getElementById('assistFab');
-    if (fab) {
-      fab.addEventListener('click', function () {
-        setTimeout(function () {
-          var chips = document.getElementById('assistChips');
-          if (!chips || chips.dataset.pro) return;
-          chips.dataset.pro = '1';
-          var extra = [
-            { t: '✍️ حل معادلة', q: '2س+5=15' },
-            { t: '📚 مذكرة تالتة إعدادي ترم أول', q: 'مذكرة تالتة إعدادي ترم أول' }
-          ];
-          extra.forEach(function (x) {
-            var b = document.createElement('button');
-            b.type = 'button';
-            b.textContent = x.t;
-            b.addEventListener('click', function () { window.assistAsk(x.q); });
-            chips.insertBefore(b, chips.firstChild);
-          });
-        }, 60);
-      });
+    if (fab) fab.addEventListener('click', addProChips);
+    if (typeof window.openAssist === 'function') {
+      var origOpen = window.openAssist;
+      window.openAssist = function () { var out = origOpen.apply(window, arguments); addProChips(); return out; };
     }
   }
 
