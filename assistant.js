@@ -1,0 +1,617 @@
+/* مذكرة التفوق — مساعد محلي (بحث ذكي + حل معادلات الدرجة الأولى)
+   ملف إضافي مستقل بيتحمّل بعد app.js. كل الشغل جوّه المتصفح:
+   مفيش أي خدمة خارجية، ولا مفاتيح، ولا سؤال بيطلع من جهاز الطالب. */
+(function () {
+  'use strict';
+
+  /* ================= أدوات نصية ================= */
+  function arToLatin(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
+
+  function arNorm(s) {
+    return arToLatin(s)
+      .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و')
+      .replace(/ئ/g, 'ي')
+      .replace(/ة/g, 'ه')
+      .replace(/[^\w\u0600-\u06FF]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  var AR_D = '٠١٢٣٤٥٦٧٨٩';
+  function arNum(n) {
+    return String(n).replace(/\d/g, function (d) { return AR_D[+d]; });
+  }
+
+  var STOP = ('في من على عن لو مع هو هي ايه اي ايه عايز عاوز محتاج ممكن ابحث ابحثلي ' +
+    'عندك عندكو فيه فيها اللي اللي هو ازاي اقول اديني هات وريني ياريت برجاء اكون اكون ' +
+    'ابحث دور هاتلي عايزة محتاجة').split(/\s+/);
+
+  function isStop(w) {
+    if (w.length < 3) return true;
+    return STOP.indexOf(w) >= 0;
+  }
+
+  /* ================= الكلمات المفتاحية ================= */
+  var KIND_RULES = [
+    { re: /(مذكر|ملزم|ملازم|ملزمه|مذكره)/, kind: 'مذكرات وملازم' },
+    { re: /(نموذج|نماذج|امتحان|امتحانات|استرشادي|استرشاديه|امتحن)/, kind: 'نماذج امتحانات' },
+    { re: /(تقييم|تقييمات)/, kind: 'تقييمات وزاريه' },
+    { re: /(حل|حلول|اجاب|اجابه|اجابات)/, kind: 'حل الكتب' },
+    { re: /(كتاب|كتب|الوزاره|وزاره)/, kind: 'كتب الوزاره' },
+    { re: /(فيديو|فيديوهات|يوتيوب|شرح)/, kind: '__video' }
+  ];
+
+  var STAGES = [
+    { re: /(ابتدائي|ابتدائى|بتدائي)/, stage: 'ابتدائي' },
+    { re: /(اعدادي|اعدادى|اعداديه)/, stage: 'إعدادي' },
+    { re: /(ثانوي|ثانوى|ثانويه)/, stage: 'ثانوي' }
+  ];
+
+  function gradeList() {
+    if (typeof GRADE_ORDER !== 'undefined' && GRADE_ORDER && GRADE_ORDER.length) return GRADE_ORDER;
+    return ['أولى ابتدائي', 'تانية ابتدائي', 'تالتة ابتدائي', 'رابعة ابتدائي', 'خامسة ابتدائي', 'سادسة ابتدائي',
+      'أولى إعدادي', 'تانية إعدادي', 'تالتة إعدادي', 'أولى ثانوي', 'تانية ثانوي', 'تالتة ثانوي'];
+  }
+
+  /* ================= تحليل السؤال ================= */
+  function parseQuery(text) {
+    var n = ' ' + arNorm(text) + ' ';
+    var q = { grade: '', stage: '', term: '', kind: '', rev: false, words: [], phrase: arNorm(text) };
+
+    var grades = gradeList();
+    for (var i = 0; i < grades.length; i++) {
+      var gn = arNorm(grades[i]);
+      if (n.indexOf(' ' + gn + ' ') >= 0) { q.grade = grades[i]; break; }
+      var parts = gn.split(' ').filter(function (p) { return p.length > 2; });
+      if (parts.length && parts.every(function (p) { return n.indexOf(p) >= 0; })) { q.grade = grades[i]; break; }
+    }
+    if (!q.grade) {
+      for (var s = 0; s < STAGES.length; s++) {
+        if (STAGES[s].re.test(n)) { q.stage = STAGES[s].stage; break; }
+      }
+    }
+
+    if (/(ترم|term)\s*(ال)?(اول|اولي|1)/.test(n) || /(اول|اولي)\s*(ترم|term)/.test(n)) q.term = 'الترم الأول';
+    else if (/(ترم|term)\s*(ال)?(تاني|ثاني|2)/.test(n) || /(تاني|ثاني)\s*(ترم|term)/.test(n)) q.term = 'الترم الثاني';
+
+    if (/(مراجع|مراجعه|ليله الامتحان|ليلة الامتحان|مراجعات)/.test(n)) q.rev = true;
+    for (var k = 0; k < KIND_RULES.length; k++) {
+      if (KIND_RULES[k].re.test(n)) { q.kind = KIND_RULES[k].kind; break; }
+    }
+
+    q.words = n.split(' ').filter(function (w) { return w && !isStop(w); });
+    return q;
+  }
+
+  /* ================= البحث ================= */
+  function hayOf(it) {
+    return arNorm([it.t, it.g, it.k, it.term, it.ex].join(' '));
+  }
+
+  function scoreItem(it, q) {
+    var hay = hayOf(it);
+    var tn = arNorm(it.t || '');
+    var g = arNorm(it.g || '');
+    var s = 0, hit = false;
+
+    if (q.grade) {
+      var gn = arNorm(q.grade);
+      if (g === gn || tn.indexOf(gn) >= 0) { s += 10; hit = true; }
+      else return 0;
+    }
+    if (q.stage) {
+      if (g.indexOf(arNorm(q.stage)) >= 0) { s += 4; hit = true; }
+      else return 0;
+    }
+    if (q.kind && q.kind !== '__video') {
+      if (arNorm(it.k || '') === arNorm(q.kind)) { s += 8; hit = true; }
+      else s -= 4;
+    }
+    if (q.term && it.term) {
+      if (arNorm(it.term) === arNorm(q.term)) { s += 6; hit = true; }
+      else s -= 5;
+    }
+    if (q.rev) {
+      if (it.rev) { s += 5; hit = true; }
+      else s -= 2;
+    }
+
+    for (var i = 0; i < q.words.length; i++) {
+      var w = q.words[i];
+      if (w.length < 3) continue;
+      if (hay.indexOf(w) >= 0) { s += 2; hit = true; }
+      if (tn.indexOf(w) >= 0) s += 2;
+    }
+    if (q.phrase && q.phrase.length > 5 && tn.indexOf(q.phrase) >= 0) s += 6;
+
+    return hit && s > 0 ? s : 0;
+  }
+
+  function poolItems() {
+    if (typeof GROUPS !== 'undefined' && GROUPS && GROUPS.length) return GROUPS;
+    if (typeof DATA !== 'undefined' && DATA && DATA.items) {
+      return DATA.items.map(function (it) {
+        return { t: it.t, p: it.p || '', g: it.g || '', term: it.term || '', k: it.k || '', d: it.d || '',
+          img: it.img || '', ex: it.ex || '', rev: !!it.rev, files: it.fid ? [{ fid: it.fid, lab: it.lab || 'ملف PDF', pages: it.pages || 0 }] : [] };
+      });
+    }
+    return [];
+  }
+
+  function searchItems(text, pool) {
+    var q = parseQuery(text);
+    var items = pool || poolItems();
+    var out = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      var s = scoreItem(it, q);
+      if (s > 0) out.push({ it: it, s: s, type: 'item' });
+    }
+    out.sort(function (a, b) { return b.s - a.s || String(b.it.d || '').localeCompare(String(a.it.d || '')); });
+    if (q.kind && q.kind !== '__video') {
+      var kn = arNorm(q.kind);
+      var anyKind = out.some(function (r) { return arNorm(r.it.k || '') === kn; });
+      if (!anyKind) return { q: q, list: [] };
+    }
+    return { q: q, list: out.slice(0, 6) };
+  }
+
+  function nearMatches(text, pool, exceptKeys) {
+    var q = parseQuery(text);
+    var items = pool || poolItems();
+    var words = q.words.filter(function (w) { return w.length > 3; });
+    var out = [];
+    if (!words.length) return out;
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (exceptKeys && exceptKeys[it.key || it.t]) continue;
+      var hay = hayOf(it);
+      var c = 0;
+      for (var j = 0; j < words.length; j++) if (hay.indexOf(words[j]) >= 0) c++;
+      if (c > 0) out.push({ it: it, c: c, d: it.d || '' });
+    }
+    out.sort(function (a, b) { return b.c - a.c || String(b.d).localeCompare(String(a.d)); });
+    return out.slice(0, 4);
+  }
+
+  function gradePool(grade) {
+    var gn = arNorm(grade);
+    var items = poolItems();
+    var out = [];
+    for (var i = 0; i < items.length; i++) if (arNorm(items[i].g || '') === gn) out.push(items[i]);
+    out.sort(function (a, b) { return String(b.d || '').localeCompare(String(a.d || '')); });
+    return out.slice(0, 4);
+  }
+
+  function kindLabel(k) {
+    var m = { 'مذكرات وملازم': 'مذكرات وملازم', 'نماذج امتحانات': 'نماذج امتحانات', 'تقييمات وزاريه': 'تقييمات وزارية', 'حل الكتب': 'حل كتب', 'كتب الوزاره': 'كتب الوزارة' };
+    return m[k] || '';
+  }
+
+  /* ================= المعادلات: أعداد كسرية ================= */
+  function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = a % b; a = b; b = t; } return a || 1; }
+  function R(n, d) {
+    d = d === undefined ? 1 : d;
+    if (!d) throw new Error('div0');
+    if (d < 0) { n = -n; d = -d; }
+    var k = 0;
+    while (!Number.isInteger(n) && k < 6) { n *= 10; d *= 10; k++; }
+    while (!Number.isInteger(d) && k < 6) { n *= 10; d *= 10; k++; }
+    n = Math.round(n); d = Math.round(d) || 1;
+    var g = gcd(n, d);
+    return { n: n / g, d: d / g };
+  }
+  var R0 = R(0), R1 = R(1);
+  function radd(p, q) { return R(p.n * q.d + q.n * p.d, p.d * q.d); }
+  function rsub(p, q) { return R(p.n * q.d - q.n * p.d, p.d * q.d); }
+  function rmul(p, q) { return R(p.n * q.n, p.d * q.d); }
+  function rdiv(p, q) { if (!q.n) throw new Error('div0'); return R(p.n * q.d, p.d * q.n); }
+  function rneg(p) { return R(-p.n, p.d); }
+  function rnum(v) { return v.n / v.d; }
+
+  function numText(r) {
+    if (r.d === 1) return String(r.n);
+    var x = rnum(r);
+    var dec = Number.isInteger(x) ? String(x) : (Math.round(x * 1000) / 1000).toString();
+    return r.n + '/' + r.d + (Math.abs(x - Math.round(x * 1000) / 1000) < 1e-9 ? ' = ' + dec : ' ≈ ' + dec);
+  }
+
+  /* شكل خطي: a*س + b */
+  function LF(a, b) { return { a: a || R0, b: b || R0 }; }
+  function lfAdd(p, q) { return LF(radd(p.a, q.a), radd(p.b, q.b)); }
+  function lfSub(p, q) { return LF(rsub(p.a, q.a), rsub(p.b, q.b)); }
+  function lfNeg(p) { return LF(rneg(p.a), rneg(p.b)); }
+  function lfMulScalar(p, k) { return LF(rmul(p.a, k), rmul(p.b, k)); }
+  function lfMul(p, q) {
+    if (p.a.n !== 0 && q.a.n !== 0) throw new Error('quad');
+    return LF(radd(rmul(p.a, q.b), rmul(q.a, p.b)), rmul(p.b, q.b));
+  }
+  function lfDiv(p, q) {
+    if (q.a.n !== 0) throw new Error('quad');
+    if (q.b.n === 0) throw new Error('div0');
+    return LF(rdiv(p.a, q.b), rdiv(p.b, q.b));
+  }
+
+  /* ---- قراءة المعادلة ---- */
+  function cleanMath(text) {
+    return arToLatin(text)
+      .replace(/[^0-9\u0660-\u0669\u06F0-\u06F9.+\-*/()=سصxyXY\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function tokenize(src) {
+    var t = [], i = 0, s = src.replace(/\s+/g, '');
+    while (i < s.length) {
+      var c = s[i];
+      if (/[0-9.]/.test(c)) {
+        var num = '';
+        while (i < s.length && /[0-9.]/.test(s[i])) { num += s[i]; i++; }
+        if (!/^[0-9]+(\.[0-9]+)?$/.test(num)) throw new Error('badnum');
+        t.push({ k: 'num', v: parseFloat(num) });
+        continue;
+      }
+      if (/[سxX]/.test(c)) { t.push({ k: 'var', v: 'x' }); i++; continue; }
+      if (/[صyY]/.test(c)) { t.push({ k: 'var', v: 'y' }); i++; continue; }
+      if ('+-*/()'.indexOf(c) >= 0) { t.push({ k: 'op', v: c }); i++; continue; }
+      if (c === '=') { t.push({ k: 'eq', v: '=' }); i++; continue; }
+      throw new Error('badchar');
+    }
+    return t;
+  }
+
+  function parseSide(tokens) {
+    var i = 0;
+    function peek() { return tokens[i]; }
+    function expr() {
+      var v = term();
+      while (peek() && peek().k === 'op' && (peek().v === '+' || peek().v === '-')) {
+        var op = tokens[i++].v;
+        var rhs = term();
+        v = op === '+' ? lfAdd(v, rhs) : lfSub(v, rhs);
+      }
+      return v;
+    }
+    function term() {
+      var v = factor();
+      while (peek()) {
+        var p = peek();
+        if (p.k === 'op' && (p.v === '*' || p.v === '/')) {
+          var op = tokens[i++].v;
+          var rhs = factor();
+          v = op === '*' ? lfMul(v, rhs) : lfDiv(v, rhs);
+        } else if (p.k === 'num' || p.k === 'var' || (p.k === 'op' && p.v === '(')) {
+          var rhs2 = factor();
+          v = lfMul(v, rhs2);
+        } else break;
+      }
+      return v;
+    }
+    function factor() {
+      var p = peek();
+      if (!p) throw new Error('eof');
+      if (p.k === 'op' && (p.v === '-' || p.v === '+')) {
+        i++;
+        var inner = factor();
+        return p.v === '-' ? lfNeg(inner) : inner;
+      }
+      if (p.k === 'num') { i++; return LF(R0, R(p.v)); }
+      if (p.k === 'var') { i++; if (p.v === 'y') throw new Error('twovar'); return LF(R1, R0); }
+      if (p.k === 'op' && p.v === '(') {
+        i++;
+        var v = expr();
+        if (!peek() || peek().v !== ')') throw new Error('paren');
+        i++;
+        return v;
+      }
+      throw new Error('syntax');
+    }
+    var out = expr();
+    if (i < tokens.length) throw new Error('syntax');
+    return out;
+  }
+
+  function sideText(lf) {
+    var parts = [];
+    var a = lf.a, b = lf.b;
+    if (a.n !== 0) {
+      var coef = (a.d === 1 ? String(Math.abs(a.n)) : Math.abs(a.n) + '/' + a.d);
+      parts.push((a.n < 0 ? '-' : '') + (coef === '1' ? '' : coef) + 'س');
+    }
+    if (b.n !== 0) {
+      var bt = (b.d === 1 ? String(Math.abs(b.n)) : Math.abs(b.n) + '/' + b.d);
+      parts.push((parts.length ? (b.n < 0 ? '- ' : '+ ') : (b.n < 0 ? '-' : '')) + bt);
+    }
+    return parts.length ? parts.join(' ') : '0';
+  }
+
+  function isEquation(text) {
+    return /=|＝/.test(text) && /[0-9\u0660-\u0669]|س|x/i.test(text);
+  }
+
+  function looksLikeEquation(text) {
+    return /(=|＝)/.test(text);
+  }
+
+  function solveLinear(text) {
+    var src = cleanMath(text);
+    var sqTest = String(text).replace(/[سxX]\s*\/\s*/g, '');
+    if (/²|\^/.test(sqTest) || /[سxX]\s*(?:2|٢)\s*(?=[+\-=)]|$)/.test(sqTest)) {
+      return { ok: false, reason: 'السؤال ده فيه س أُس 2، وده بره نطاق الحلّال. الحلّال بيحل معادلات الدرجة الأولى بس (زي 2س+5=15).' };
+    }
+    var parts = src.split('=');
+    if (parts.length !== 2) return { ok: false, reason: 'اكتب معادلة واحدة فيها علامة = واحدة، مثال: 2س+5=15.' };
+    if (!/[سxX]/.test(src)) {
+      return { ok: false, reason: 'المعادلة محتاجة مجهول (س). مثال: 2س+5=15.' };
+    }
+    var L, Rr;
+    try {
+      L = parseSide(tokenize(parts[0]));
+      Rr = parseSide(tokenize(parts[1]));
+    } catch (e) {
+      if (e.message === 'twovar') return { ok: false, reason: 'الحلّال بيحل معادلة بمتغير واحد (س) بس. فيه هنا ص أو y كمان.' };
+      if (e.message === 'div0') return { ok: false, reason: 'فيه قسمة على صفر في المعادلة، راجع الأرقام.' };
+      if (e.message === 'quad') return { ok: false, reason: 'المعادلة دي من الدرجة التانية بعد الفك، وده بره نطاق الحلّال.' };
+      return { ok: false, reason: 'مقدرتش أقرا المعادلة. اكتبها بالشكل ده: 2س+5=15 أو 3س+4=2س+9.' };
+    }
+
+    var diff = lfSub(L, Rr);           /* diff = 0 */
+    var a = diff.a, b = diff.b;
+    var steps = [];
+    steps.push({ label: 'المعادلة', math: sideText(L) + ' = ' + sideText(Rr) });
+
+    if (a.n === 0) {
+      if (b.n === 0) {
+        return { ok: true, infinite: true, steps: steps, answer: 'أي قيمة لـ س بتخلي المعادلة صح — عدد لا نهائي من الحلول.' };
+      }
+      return { ok: true, none: true, steps: steps, answer: 'مفيش حل: المعادلة بتوصل لرقم مش صح، فمفيش قيمة لـ س تحققها.' };
+    }
+
+    var moved = LF(a, R0);
+    var rhs = rneg(b);
+    if (Rr.a.n !== 0 || L.b.n !== 0 || Rr.b.n !== 0) {
+      var why = [];
+      if (Rr.a.n !== 0) why.push('حدود س في ناحية');
+      if (L.b.n !== 0 || Rr.b.n !== 0) why.push('الأرقام في الناحية التانية');
+      steps.push({ label: 'ننقل ' + why.join(' و') + ' بإشارة معاكسة', math: sideText(moved) + ' = ' + numText(rhs) });
+    } else {
+      steps.push({ label: 'نرتّب المعادلة', math: sideText(moved) + ' = ' + numText(rhs) });
+    }
+
+    var x = rdiv(rhs, a);
+    var aTxt = (a.d === 1 ? String(a.n) : a.n + '/' + a.d);
+    steps.push({ label: 'نقسم الطرفين على ' + aTxt, math: 'س = ' + numText(x) });
+
+    var lv = rnum(radd(rmul(L.a, x), L.b));
+    var rv = rnum(radd(rmul(Rr.a, x), Rr.b));
+    steps.push({ label: 'التحقق بالتعويض', math: 'الطرف الشمال = ' + fmtNum(lv) + ' ، الطرف اليمين = ' + fmtNum(rv) + (Math.abs(lv - rv) < 1e-9 ? ' ✓' : '') });
+
+    return { ok: true, x: x, steps: steps, answer: 'س = ' + numText(x) };
+  }
+
+  function fmtNum(v) {
+    return Math.abs(v - Math.round(v)) < 1e-9 ? String(Math.round(v)) : String(Math.round(v * 1000) / 1000);
+  }
+
+  /* ================= عرض النتائج ================= */
+  function log() { return document.getElementById('assistLog'); }
+  function botMsg(text) {
+    if (typeof assistBot === 'function') return assistBot(text);
+    var d = document.createElement('div');
+    d.className = 'amsg bot';
+    d.textContent = text;
+    log().appendChild(d);
+  }
+  function userMsg(text) {
+    if (typeof assistUser === 'function') return assistUser(text);
+  }
+  function scrollLog() { var l = log(); if (l) l.scrollTop = l.scrollHeight; }
+
+  function renderSolve(text) {
+    var r = solveLinear(text);
+    if (!r.ok) { botMsg(r.reason); scrollLog(); return; }
+    var box = document.createElement('div');
+    box.className = 'amsg bot asst-solve';
+    var html = '';
+    r.steps.forEach(function (s, i) {
+      html += '<div class="asst-step"><span class="asst-sl">' + arNum(i + 1) + '</span><div><small>' + escHtml(s.label) + '</small>' +
+        '<div class="asst-eq" dir="ltr">' + escHtml(s.math) + '</div></div></div>';
+    });
+    html += '<div class="asst-answer"><small>الحل</small><div dir="ltr">' + escHtml(r.answer) + '</div></div>';
+    html += '<p class="asst-tip">الحل ده بالخطوات جوّه التطبيق، من غير إنترنت. لو المعادلة مش زي المكتوبة، اكتبها بالشكل: 2س+5=15</p>';
+    box.innerHTML = html;
+    log().appendChild(box);
+    scrollLog();
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function renderItems(list) {
+    if (typeof assistResults === 'function') {
+      assistResults(list.map(function (r) { return { it: r.it, video: !!r.video }; }));
+      return;
+    }
+    var l = log();
+    list.forEach(function (r) {
+      var b = document.createElement('button');
+      b.className = 'acard';
+      b.innerHTML = '<img src="' + escHtml(r.it.img || 'icon-192.png') + '" alt="" loading="lazy"><div><strong>' +
+        escHtml(r.it.t) + '</strong><small>' + escHtml([r.it.k, r.it.g].filter(Boolean).join(' · ')) + '</small></div>';
+      b.addEventListener('click', function () { if (typeof openSheet === 'function') openSheet(r.it); });
+      l.appendChild(b);
+    });
+  }
+
+  function renderArticles(list) {
+    var l = log();
+    list.forEach(function (a) {
+      var el = document.createElement('a');
+      el.className = 'acard asst-art';
+      el.href = a.u || a.p || '#';
+      el.target = '_blank';
+      el.rel = 'noopener';
+      el.innerHTML = '<img src="' + escHtml(a.img || 'icon-192.png') + '" alt="" loading="lazy"><div><strong>' +
+        escHtml(a.t) + '</strong><small>' + escHtml(['مقال على الموقع', a.g, a.k].filter(Boolean).join(' · ')) + '</small></div>';
+      l.appendChild(el);
+    });
+  }
+
+  function gradeChips() {
+    var l = log();
+    var wrap = document.createElement('div');
+    wrap.className = 'assist-chips asst-chips-in';
+    gradeList().forEach(function (g) {
+      var b = document.createElement('button');
+      b.textContent = g;
+      b.addEventListener('click', function () { window.assistAsk(g); });
+      wrap.appendChild(b);
+    });
+    l.appendChild(wrap);
+  }
+
+  /* ================= نقطة الدخول ================= */
+  function ask(text) {
+    var q = (text || '').trim();
+    if (!q) return;
+    userMsg(q);
+
+    if (looksLikeEquation(q)) {
+      if (!isEquation(q)) {
+        botMsg('اكتب المعادلة كاملة بعلامة =، مثال: 2س+5=15');
+        scrollLog();
+        return;
+      }
+      renderSolve(q);
+      return;
+    }
+
+    var res = searchItems(q);
+    var videoMode = res.q.kind === '__video';
+
+    if (videoMode && typeof DATA !== 'undefined' && DATA && DATA.videos && DATA.videos.length) {
+      var vids = DATA.videos.map(function (v) {
+        var s = 0;
+        var tn = arNorm(v.t);
+        if (res.q.grade && tn.indexOf(arNorm(res.q.grade)) >= 0) s += 6;
+        for (var i = 0; i < res.q.words.length; i++) if (tn.indexOf(res.q.words[i]) >= 0) s += 2;
+        return { it: v, s: s, video: true };
+      }).filter(function (x) { return x.s > 0; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 5);
+      if (vids.length) {
+        botMsg('فيديوهات شرح قريبة من سؤالك:');
+        renderItems(vids);
+        scrollLog();
+        return;
+      }
+    }
+
+    if (res.list.length) {
+      botMsg(res.list.length === 1 ? 'لقيت ده:' : 'أقرب ' + arNum(res.list.length) + ' نتائج:');
+      renderItems(res.list);
+      scrollLog();
+      return;
+    }
+
+    if (res.q.grade) {
+      var gp = gradePool(res.q.grade);
+      if (gp.length) {
+        var kl = kindLabel(res.q.kind);
+        botMsg(kl ? ('مفيش ' + kl + ' لـ' + res.q.grade + ' لحد دلوقتي، بس دي حاجات ' + res.q.grade + ' المتاحة:')
+                  : ('دي حاجات ' + res.q.grade + ':'));
+        renderItems(gp.map(function (it) { return { it: it, video: false }; }));
+        scrollLog();
+        return;
+      }
+      botMsg('مفيش مواد لـ' + res.q.grade + ' في المكتبة لحد دلوقتي.');
+      scrollLog();
+      return;
+    }
+
+    var seen = {};
+    var near = nearMatches(q, null, seen);
+    if (near.length) {
+      botMsg('مفيش حاجة بالاسم ده بالظبط، بس دي أقرب حاجات لسؤالك:');
+      renderItems(near.map(function (r) { return { it: r.it, video: false }; }));
+      scrollLog();
+      return;
+    }
+
+    botMsg('مفيش حاجة بالاسم ده. جرّب صف أو قسم من دول:');
+    gradeChips();
+    scrollLog();
+  }
+
+  /* ================= التركيب في الواجهة ================= */
+  function boot() {
+    if (typeof window.assistAsk === 'function') window.assistAsk = ask;
+
+    var form = document.getElementById('assistForm');
+    var input = document.getElementById('assistInput');
+    if (input) {
+      input.setAttribute('placeholder', 'اسأل عن مذكرة أو اكتب معادلة زي 2س+5=15');
+      input.setAttribute('inputmode', 'text');
+    }
+    if (form && !document.getElementById('asstNote')) {
+      var note = document.createElement('p');
+      note.id = 'asstNote';
+      note.className = 'asst-note';
+      note.textContent = 'المساعد بيشتغل جوّه التطبيق على جهازك — مفيش بيانات بتطلع برة. متكتبش بياناتك الشخصية.';
+      form.parentNode.insertBefore(note, form.nextSibling);
+    }
+
+    var cta = document.getElementById('asstCta');
+    if (cta) {
+      cta.addEventListener('click', function () {
+        if (typeof window.openAssist === 'function') window.openAssist();
+      });
+    }
+
+    var fab = document.getElementById('assistFab');
+    if (fab) {
+      fab.addEventListener('click', function () {
+        setTimeout(function () {
+          var chips = document.getElementById('assistChips');
+          if (!chips || chips.dataset.pro) return;
+          chips.dataset.pro = '1';
+          var extra = [
+            { t: '✍️ حل معادلة', q: '2س+5=15' },
+            { t: '📚 مذكرة تالتة إعدادي ترم أول', q: 'مذكرة تالتة إعدادي ترم أول' }
+          ];
+          extra.forEach(function (x) {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.textContent = x.t;
+            b.addEventListener('click', function () { window.assistAsk(x.q); });
+            chips.insertBefore(b, chips.firstChild);
+          });
+        }, 60);
+      });
+    }
+  }
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+    else boot();
+  }
+
+  window.MTAssist = {
+    norm: arNorm,
+    parse: parseQuery,
+    search: searchItems,
+    near: nearMatches,
+    solve: solveLinear,
+    isEquation: isEquation,
+    ask: ask
+  };
+})();
