@@ -33,6 +33,13 @@ jobs:
         run: node build-static.mjs
       - name: حفظ التغييرات
         run: |
+          # الفرع الرئيسي بس هو اللي بيتحفظ عليه، وأي فرع تاني التشغيل بتاعه بينجح من غير حفظ
+          BRANCH="${{ github.event.repository.default_branch }}"
+          BRANCH="${BRANCH:-main}"
+          if [ "$GITHUB_REF_NAME" != "$BRANCH" ]; then
+            echo "التشغيل على ($GITHUB_REF_NAME) مش $BRANCH — تخطي الحفظ"
+            exit 0
+          fi
           git config user.name "mozkrat-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # بنضيف الملفات اللي موجودة بس، عشان مايفشلش لو ملف اتحذف أو لسه بيتغير
@@ -42,7 +49,8 @@ jobs:
           done
           if git diff --cached --quiet; then
             echo "مافيش تغيير"
-          else
-            git commit -m "توليد صفحات الفهرسة + تحديث sitemap"
-            git push
+            exit 0
           fi
+          git commit -m "توليد صفحات الفهرسة + تحديث sitemap"
+          # بنحدد الفرع بالاسم عشان يشتغل حتى لو الـcheckout جاب HEAD منفصل
+          git push origin "HEAD:$BRANCH"
