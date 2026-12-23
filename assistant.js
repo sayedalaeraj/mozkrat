@@ -112,7 +112,10 @@
       else return 0;
     }
     if (q.kind && q.kind !== '__video') {
-      if (arNorm(it.k || '') === arNorm(q.kind)) { s += 8; hit = true; }
+      var ik = arNorm(it.k || ''), qk = arNorm(q.kind);
+      var sameKind = ik === qk ||
+        (qk === arNorm('مذكرات وملازم') && (ik === arNorm('ملازم') || ik === arNorm('مذكرات')));
+      if (sameKind) { s += 8; hit = true; }
       else s -= 4;
     }
     if (q.term && it.term) {
@@ -127,8 +130,9 @@
     for (var i = 0; i < q.words.length; i++) {
       var w = q.words[i];
       if (w.length < 3) continue;
-      if (hay.indexOf(w) >= 0) { s += 2; hit = true; }
-      if (tn.indexOf(w) >= 0) s += 2;
+      var w2 = w.replace(/^ال/, '');
+      if (hay.indexOf(w) >= 0 || (w2.length > 2 && hay.indexOf(w2) >= 0)) { s += 2; hit = true; }
+      if (tn.indexOf(w) >= 0 || (w2.length > 2 && tn.indexOf(w2) >= 0)) s += 3;
     }
     if (q.phrase && q.phrase.length > 5 && tn.indexOf(q.phrase) >= 0) s += 6;
 
@@ -557,10 +561,17 @@
   /* ================= النسبة المئوية ================= */
   function solvePercent(text, lang) {
     var s = normMath(text), t = TXT[lang], steps = [];
-    var pm = /(\d+(?:\.\d+)?)\s*%/.exec(s);
-    var isPctWord = /نسبه مئويه|نسبة مئوية|المئوية|percent|percentage|%/i.test(s);
+    var wp = /(?:what|which)\s+(?:percent|percentage)\s+of\s+(\d+(?:\.\d+)?)\s+is\s+(\d+(?:\.\d+)?)/i.exec(s);
+    if (wp) {
+      var wpart = parseFloat(wp[2]), wwhole = parseFloat(wp[1]);
+      var wpv = wpart / wwhole * 100;
+      steps.push({ label: t.rule, math: '(' + nf(wpart) + ' / ' + nf(wwhole) + ') × 100' });
+      steps.push({ label: t.res, math: nf(wpv, 2) + ' %' });
+      return { kind: 'percent', lang: lang, steps: steps, answer: nf(wpv, 2) + ' %' };
+    }
+    var pm = /(\d+(?:\.\d+)?)\s*%/.exec(s) || /(\d+(?:\.\d+)?)\s*(?:percent|per cent)/i.exec(s);
 
-    if (!pm && /نسبة|مئوية|percent|percentage/i.test(s)) {
+    if (!pm && /نسبة|نسبه|مئوية|مئويه|الميه|المية|percent|percentage|%/i.test(s)) {
       var two = numsIn(s);
       if (two.length >= 2 && /من|of|الى|to/.test(s)) {
         var part = two[0].v, whole = two[1].v;
@@ -603,6 +614,7 @@
   function solveRatio(text, lang) {
     var s = normMath(text), t = TXT[lang], steps = [];
     var rm = /(\d+(?:\.\d+)?)\s*[:：]\s*(\d+(?:\.\d+)?)/.exec(s);
+    if (!rm && /ratio|نسبة|نسبه|تناسب/i.test(s)) rm = /(\d+(?:\.\d+)?)\s*(?:to|إلى|الى|إلي)\s*(\d+(?:\.\d+)?)/.exec(s);
     if (rm) {
       var a = parseFloat(rm[1]), b = parseFloat(rm[2]);
       var others = numsIn(s.slice(0, rm.index) + ' ' + s.slice(rm.index + rm[0].length));
@@ -662,10 +674,14 @@
 
   function unitOf(tok) {
     var x = String(tok).trim().toLowerCase().replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه');
+    if (!/^(كم|سم|جم|م)$/.test(x)) x = x.replace(/s$/, '');
     var map = {
       'كيلومتر': 'km', 'كيلو متر': 'km', 'كم': 'km', 'سنتيمتر': 'cm', 'سم': 'cm', 'متر': 'm', 'م': 'm', 'ملم': 'mm', 'ملليمتر': 'mm',
       'كيلوجرام': 'kg', 'كجم': 'kg', 'جرام': 'g', 'جم': 'g', 'طن': 'ton',
-      'ساعات': 'hour', 'ساعه': 'hour', 'دقائق': 'minute', 'دقيقه': 'minute', 'ثواني': 'second', 'ثانيه': 'second', 'يوم': 'day'
+      'ساعات': 'hour', 'ساعه': 'hour', 'دقائق': 'minute', 'دقيقه': 'minute', 'ثواني': 'second', 'ثانيه': 'second', 'يوم': 'day',
+      'kilometer': 'km', 'kilometre': 'km', 'centimeter': 'cm', 'centimetre': 'cm', 'meter': 'm', 'metre': 'm',
+      'millimeter': 'mm', 'millimetre': 'mm', 'kilogram': 'kg', 'gram': 'g', 'tonne': 'ton',
+      'hour': 'hour', 'hr': 'hour', 'minute': 'minute', 'min': 'minute', 'second': 'second', 'sec': 'second', 'day': 'day'
     };
     return map[x] || x.replace(/s$/, '');
   }
@@ -679,12 +695,19 @@
       if (def) hits.push({ u: u, kind: def.k, f: def.f, i: m.index, len: m[0].length });
     }
     if (hits.length < 2) return null;
-    var A = hits[0], B = null;
-    for (var i = 1; i < hits.length; i++) { if (hits[i].kind === A.kind && hits[i].u !== A.u) { B = hits[i]; break; } }
+    /* الوحدة اللي جنب الرقم هي "من"، والتانية هي "إلى" */
+    var nm = /-?\d+(?:\.\d+)?/.exec(s);
+    if (!nm) return null;
+    var pos = nm.index + nm[0].length / 2, best = null, bd = 1e9;
+    for (var h = 0; h < hits.length; h++) {
+      var d0 = Math.min(Math.abs(hits[h].i - pos), Math.abs(hits[h].i + hits[h].len - pos));
+      if (d0 < bd) { bd = d0; best = hits[h]; }
+    }
+    if (!best) return null;
+    var A = best, B = null;
+    for (var i = 0; i < hits.length; i++) { if (hits[i].kind === A.kind && hits[i].u !== A.u) { B = hits[i]; break; } }
     if (!B) return null;
-    var ns = numsIn(s.slice(0, A.i));
-    if (!ns.length) return null;
-    var v = ns[ns.length - 1].v;
+    var v = parseFloat(nm[0]);
     var factor = A.f / B.f, out = v * factor;
     var steps = [];
     steps.push({ label: t.rule, math: '1 ' + uLabel(A.u, lang) + ' = ' + nf(factor, 6) + ' ' + uLabel(B.u, lang) });
@@ -695,10 +718,19 @@
   /* ================= الكسور ================= */
   function solveFraction(text, lang) {
     var s = arToLatin(String(text || '')).replace(/[×✕]/g, '×').replace(/÷/g, '÷');
+    /* كلمات العمليات (إنجليزي/عربي) تتحول لرموز قبل الحساب */
+    s = s.replace(/subtract\s+(\d+\s*\/\s*\d+)\s+from\s+(\d+\s*\/\s*\d+)/i, '$2 - $1');
+    s = s.replace(/multiply\s+(\d+\s*\/\s*\d+)\s+by\s+(\d+\s*\/\s*\d+)/i, '$1 × $2');
+    s = s.replace(/divide\s+(\d+\s*\/\s*\d+)\s+by\s+(\d+\s*\/\s*\d+)/i, '$1 ÷ $2');
+    s = s.replace(/\badd\b|\bplus\b|\band\b/gi, '+').replace(/\bminus\b/gi, '-')
+      .replace(/\bmultiply\b|\btimes\b/gi, '×').replace(/\bdivide\b/gi, '÷');
+    s = s.replace(/اجمع|زائد|اضف/gi, '+').replace(/اطرح|ناقص/gi, '-').replace(/اضرب/gi, '×').replace(/اقسم/gi, '÷');
+    if (/\d\s*\/\s*\d/.test(s)) s = s.replace(/\s+و\s+/g, ' + ');
+    s = s.replace(/^[\s+\-×÷]+/, '');
     var hasFrac = /\d\s*\/\s*\d/.test(s);
     var simplifyOnly = /بسّط|بسط|اختصر|simplify|reduce/i.test(s);
     if (!hasFrac) return null;
-    if (!simplifyOnly && !/[+\-×÷]|اجمع|اطرح|اضرب|اقسم|زائد|ناقص|ضرب|قسمه/i.test(s)) return null;
+    if (!simplifyOnly && !/[+\-×÷]/i.test(s)) return null;
     var toks = [], re = /(\d+\s*\/\s*\d+)|(\d+(?:\.\d+)?)|([+\-×÷])/g, m;
     while ((m = re.exec(s))) {
       if (m[1]) { var p = m[1].split('/'); toks.push({ op: 'v', v: R(parseFloat(p[0]), parseFloat(p[1])) }); }
@@ -747,7 +779,7 @@
   function r2(x) { return Math.round(x * 100) / 100; }
 
   function solveGeometry(text, lang) {
-    var s = normMath(text), t = TXT[lang];
+    var s = normMath(text).replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه'), t = TXT[lang];
     var area = /مساحه|مساحة|area/i.test(s);
     var per = /محيط|perimeter|circumference/i.test(s);
     var vol = /حجم|volume/i.test(s);
@@ -806,6 +838,30 @@
       st.push({ label: t.rule, math: 'A = (b × h) ÷ 2' });
       st.push({ label: t.sub, math: '(' + nf(ns[0]) + ' × ' + nf(ns[1]) + ') ÷ 2' });
       return { kind: 'geo', lang: lang, steps: st, answer: nf(r2(ns[0] * ns[1] / 2)) + (u ? ' ' + u + '²' : '') };
+    }
+    if (/متوازي اضلاع|متوازى اضلاع|parallelogram/i.test(s)) {
+      if (ns.length < 2) return null;
+      st.push({ label: t.rule, math: 'A = b × h' });
+      st.push({ label: t.sub, math: nf(ns[0]) + ' × ' + nf(ns[1]) });
+      return { kind: 'geo', lang: lang, steps: st, answer: nf(r2(ns[0] * ns[1])) + (u ? ' ' + u + '²' : '') };
+    }
+    if (/معين|rhombus/i.test(s)) {
+      if (ns.length < 2) return null;
+      st.push({ label: t.rule, math: 'A = (d1 × d2) ÷ 2' });
+      st.push({ label: t.sub, math: '(' + nf(ns[0]) + ' × ' + nf(ns[1]) + ') ÷ 2' });
+      return { kind: 'geo', lang: lang, steps: st, answer: nf(r2(ns[0] * ns[1] / 2)) + (u ? ' ' + u + '²' : '') };
+    }
+    if (/شبه منحرف|trapezoid|trapezium/i.test(s)) {
+      if (ns.length < 3) return null;
+      st.push({ label: t.rule, math: 'A = ((a + b) ÷ 2) × h' });
+      st.push({ label: t.sub, math: '((' + nf(ns[0]) + ' + ' + nf(ns[1]) + ') ÷ 2) × ' + nf(ns[2]) });
+      return { kind: 'geo', lang: lang, steps: st, answer: nf(r2((ns[0] + ns[1]) / 2 * ns[2])) + (u ? ' ' + u + '²' : '') };
+    }
+    if (/اسطوانه|اسطوانة|cylinder/i.test(s) && vol) {
+      if (ns.length < 2) return null;
+      st.push({ label: t.rule, math: 'V = π × r² × h' });
+      st.push({ label: t.sub, math: '3.14 × ' + nf(ns[0]) + '² × ' + nf(ns[1]) });
+      return { kind: 'geo', lang: lang, steps: st, answer: nf(r2(pi * ns[0] * ns[0] * ns[1])) + (u ? ' ' + u + '³' : '') };
     }
     if (/مستطيل|rectangle/i.test(s)) {
       if (ns.length < 2) return null;
@@ -866,21 +922,26 @@
     [/\b(prep|preparatory|middle)\b/gi, 'إعدادي'],
     [/\b(primary|elementary)\b/gi, 'ابتدائي'],
     [/\b(secondary|sec)\b/gi, 'ثانوي'],
-    [/\b(maths?|mathematics)\b/gi, 'رياضيات'],
+    [/\b(maths?|mathematics|algebra|geometry|statistics|trigonometry)\b/gi, 'رياضيات'],
+    [/\b(final|midterm|quiz|test|worksheet|sheet|lesson|unit|chapter|class|grade)\b/gi, ' '],
+    [/\b(download|free)\b/gi, ' '],
     [/\bterm\s*1\b|\bfirst term\b/gi, 'ترم أول'],
     [/\bterm\s*2\b|\bsecond term\b/gi, 'ترم تاني']
   ];
   function enSearchText(q) {
     if (HAS_AR.test(q)) return q;
     var s = ' ' + q + ' ';
-    EN_MAP.forEach(function (p) { s = s.replace(p[0], ' ' + p[1] + ' '); });
     var ord = { '1': 'أولى', '2': 'تانية', '3': 'تالتة', 'first': 'أولى', 'second': 'تانية', 'third': 'تالتة' };
-    var m = /\b(prep|grade|year|secondary|sec)\s*([123]|first|second|third)\b/i.exec(s);
+    var m = /\b(prep|grade|year|secondary|sec)\s*([123]|first|second|third)\b/i.exec(s) ||
+      /\b(first|second|third)\s+(prep|grade|year|secondary|sec)\b/i.exec(s);
     if (m) {
-      var g = ord[m[2]] || ord[m[2].toLowerCase()];
-      var stage = /secondary|sec/i.test(m[1]) ? 'ثانوي' : 'إعدادي';
+      var numTok = m[2], stageTok = m[1];
+      if (/^(first|second|third)$/i.test(m[1])) { numTok = m[1]; stageTok = m[2]; }
+      var g = ord[numTok] || ord[String(numTok).toLowerCase()];
+      var stage = /secondary|sec/i.test(stageTok) ? 'ثانوي' : 'إعدادي';
       s = s.replace(m[0], g + ' ' + stage);
     }
+    EN_MAP.forEach(function (p) { s = s.replace(p[0], ' ' + p[1] + ' '); });
     return s;
   }
 
@@ -928,22 +989,93 @@
     steps.push({ label: (lang === 'ar' ? 'أ = ' + a + ' ، ب = ' + b + ' ، ج = ' + c : 'a = ' + a + ', b = ' + b + ', c = ' + c), math: '' });
     steps.push({ label: (lang === 'ar' ? 'المميز = ب² − 4أج' : 'Discriminant = b² − 4ac'),
       math: b + '² − 4 × ' + a + ' × ' + c + ' = ' + nf(disc) });
-    if (disc < 0) {
-      return { kind: 'quad', lang: lang, steps: steps, answer: (lang === 'ar' ? 'مفيش حلول حقيقية لأن المميز سالب.' : 'No real solutions: the discriminant is negative.') };
+    function fracStr(n, d) {
+      if (d < 0) { n = -n; d = -d; }
+      var g = gcd(n, d); n /= g; d /= g;
+      return d === 1 ? String(n) : n + '/' + d;
     }
-    var sq = Math.sqrt(disc);
+    function surdParts(n) {
+      var k = 1, m = n, i;
+      for (i = 2; i * i <= m; i++) { while (m % (i * i) === 0) { m /= i * i; k *= i; } }
+      return { k: k, m: m };
+    }
     if (disc === 0) {
-      var r0 = -b / (2 * a);
-      steps.push({ label: (lang === 'ar' ? 'المميز = 0، يبقى حل واحد' : 'Discriminant = 0, one root'), math: 'x = −' + b + ' ÷ (2 × ' + a + ') = ' + nf(r0, 4) });
-      return { kind: 'quad', lang: lang, steps: steps, answer: 'x = ' + nf(r0, 4) };
+      var r0 = fracStr(-b, 2 * a);
+      steps.push({ label: (lang === 'ar' ? 'المميز = 0، يبقى حل واحد مكرر' : 'Discriminant = 0, one repeated root'), math: 'x = ' + r0 });
+      return { kind: 'quad', lang: lang, steps: steps, answer: 'x = ' + r0 };
     }
-    steps.push({ label: (lang === 'ar' ? 'الجذر التربيعي للمميز' : 'Square root of the discriminant'), math: '√' + nf(disc) + ' = ' + nf(sq, 4) });
-    var r1 = (-b + sq) / (2 * a), r2 = (-b - sq) / (2 * a);
-    steps.push({ label: (lang === 'ar' ? 'س = (−ب ± √المميز) ÷ 2أ' : 'x = (−b ± √D) ÷ 2a'),
-      math: '(' + (-b) + ' ± ' + nf(sq, 4) + ') ÷ ' + (2 * a) });
-    steps.push({ label: (lang === 'ar' ? 'الحل الأول' : 'First root'), math: 'x = ' + nf(r1, 4) });
-    steps.push({ label: (lang === 'ar' ? 'الحل التاني' : 'Second root'), math: 'x = ' + nf(r2, 4) });
-    return { kind: 'quad', lang: lang, steps: steps, answer: 'x = ' + nf(r1, 4) + (lang === 'ar' ? ' أو ' : ' or ') + 'x = ' + nf(r2, 4) };
+    var sp = surdParts(Math.abs(disc));
+    var two = 2 * a;
+    if (disc < 0) {
+      steps.push({ label: (lang === 'ar' ? 'المميز سالب، يبقى الجذور مركبة (فيها i)' : 'Negative discriminant, so the roots are complex'), math: '\u221A(-' + nf(Math.abs(disc)) + ') = ' + (sp.k === 1 ? '' : sp.k) + (sp.m === 1 ? '' : '\u221A' + sp.m) + 'i' });
+      var re = fracStr(-b, two);
+      var gk = gcd(sp.k, Math.abs(two)) || 1;
+      var ik = sp.k / gk, idn = two / gk;
+      var imTxt = (sp.m === 1 ? String(ik) : (ik === 1 ? '' : ik) + '\u221A' + sp.m);
+      if (idn !== 1) imTxt = imTxt + '/' + idn;
+      var a1 = (b === 0 ? '' : re + ' + ') + imTxt + 'i';
+      var a2 = (b === 0 ? '-' : re + ' - ') + imTxt + 'i';
+      steps.push({ label: (lang === 'ar' ? 'الحلين' : 'The two roots'), math: 'x = ' + a1 + (lang === 'ar' ? '  ،  ' : ' , ') + 'x = ' + a2 });
+      return { kind: 'quad', lang: lang, steps: steps, answer: 'x = ' + a1 + (lang === 'ar' ? ' أو ' : ' or ') + 'x = ' + a2 };
+    }
+    var r1, r2;
+    if (sp.m === 1) {
+      r1 = fracStr(-b + sp.k, two);
+      r2 = fracStr(-b - sp.k, two);
+    } else {
+      var g2 = gcd(gcd(Math.abs(b), sp.k), Math.abs(two)) || 1;
+      var nb = -b / g2, nk = sp.k / g2, nd = two / g2;
+      var base = (nk === 1 ? '' : nk) + '\u221A' + sp.m;
+      if (nd === 1) {
+        r1 = (b === 0 ? '' : nb + ' + ') + base;
+        r2 = (b === 0 ? '-' : nb + ' - ') + base;
+      } else {
+        r1 = '(' + (b === 0 ? '' : nb + ' + ') + base + ')/' + nd;
+        r2 = '(' + (b === 0 ? '-' : nb + ' - ') + base + ')/' + nd;
+      }
+    }
+    steps.push({ label: (lang === 'ar' ? 'نختصر الجذر' : 'Simplify the roots'), math: 'x = ' + r1 + (lang === 'ar' ? '  ،  ' : ' , ') + 'x = ' + r2 });
+    return { kind: 'quad', lang: lang, steps: steps, answer: 'x = ' + r1 + (lang === 'ar' ? ' أو ' : ' or ') + 'x = ' + r2 };
+  }
+
+
+  /* ================= دردشة قصيرة (محلية بالكامل) ================= */
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function isChatty(q) {
+    var s = arNorm(q);
+    if (!s) return false;
+    if (/[0-9]|=|%|:/.test(String(q))) return false;
+    if (/(مذكر|ملزم|نماذج|امتحان|تقييم|حل كتاب|كتاب|فيديو|يوتيوب|شرح|مساح|محيط|حجم|نسب|كسر|متوسط|حوّل|حول|معادل|جبر|هندس|احصاء|احصا)/.test(s)) return false;
+    if (/\b(notes?|exams?|models?|assessments?|solutions?|book|video|area|perimeter|volume|ratio|fraction|average|convert|equation|algebra|geometry|statistics)\b/i.test(String(q))) return false;
+    return true;
+  }
+  function chitChat(q) {
+    if (!isChatty(q)) return null;
+    var s = arNorm(q), raw = String(q).toLowerCase();
+    var ar = HAS_AR.test(String(q));
+    if (/^(السلام عليكم|سلام عليكم|السلام عليكم ورحمه الله|سلام)/.test(s) || /^(hello|hi|hey|salam)\b/.test(raw))
+      return ar ? pick(['وعليكم السلام ورحمة الله وبركاته 🌿', 'وعليكم السلام، نورت!']) : 'Hello! How can I help?';
+    if (/(صباح الخير|صباح النور)/.test(s)) return 'صباح النور والسرور ☀️';
+    if (/(مساء الخير|مساء النور)/.test(s)) return 'مساء النور 🌙';
+    if (/(ازيك|إزيك|ازاي حالك|عامل ايه|اخبارك|ايه الاخبار|ازيك يا)/.test(s) || /(how are you|how r u)/.test(raw))
+      return pick(['أنا بخير الحمد لله، إنت عامل إيه؟ اسألني عن أي درس أو معادلة وأنا أساعدك.', 'تمام الحمد لله 🙂 إنت أخبارك؟ لو عندك مسألة اكتبها.']);
+    if (/(شكرا|متشكر|تسلم|ميرسي|جزاك الله)/.test(s) || /(thanks|thank you|thx)/.test(raw))
+      return ar ? pick(['العفو، تحت أمرك في أي وقت 🌟', 'ولا يهمك، أي خدمة.']) : pick(['You are welcome!', 'Anytime.']);
+    if (/(مين انت|انت مين|اسمك ايه|انت مين يا)/.test(s) || /(who are you|what are you)/.test(raw))
+      return 'أنا مساعد مذكرة التفوق — مساعد رياضيات شغال جوّه التطبيق على جهازك، من غير إنترنت ولا بيانات بتطلع برة. بحل المسائل بالخطوات وببحث في مكتبة المذكرات والنماذج والحلول.';
+    if (/(بتعمل ايه|بتعرف تعمل ايه|تقدر تعمل ايه|ساعدني في ايه|بتساعد في ايه)/.test(s) || /(what can you do|what do you do)/.test(raw))
+      return 'بساعدك في: حل معادلات (درجة أولى وتانية)، نسبة مئوية، نسبة وتناسب، كسور، مساحات ومحيطات وأحجام، تحويل وحدات، متوسط حسابي، والبحث في المكتبة (مذكرات، نماذج، تقييمات، حلول، فيديوهات).';
+    if (/(باي|سلام عليك|مع السلامه|اشوفك بعدين)/.test(s) || /^(bye|goodbye|see you)/.test(raw))
+      return 'مع السلامة 👋 أي وقت تحتاجني أنا هنا.';
+    if (/(تمام|ماشي|اوك|أوكي|اوكي|حاضر|خلاص)/.test(s) || /^(ok|okay|fine|got it)/.test(raw))
+      return ar ? 'تمام 👍 لو عندك مسألة اكتبها وأنا أحلها بالخطوات.' : 'Great! Send me a problem and I will solve it step by step.';
+    if (/(عايز اسال|عندي سوال|ممكن اسال|عندي مساله|عايز اسال سوال)/.test(s) || /(can i ask|i have a question)/.test(raw))
+      return 'اتفضل، اكتب السؤال أو المسألة وأنا أحلها لك خطوة بخطوة.';
+    if (/(ايه|إيه|مين|كام|كم|ليه|ازاي|هل|what|why|who|where|when|how|(^|\s)ما(\s|$))/.test(s)) return null;
+    if (s.split(' ').filter(function (w) { return w.length > 2; }).length <= 2)
+      return ar ? pick(['أهلاً بيك 🌿 اسألني عن درس أو اكتب مسألة وأنا أحلها لك.', 'أنا معاك — اكتب مسألتك أو اسم المذكرة اللي بتدور عليها.'])
+        : 'Hi! Ask me a maths question or search for notes.';
+    return null;
   }
 
   /* ================= توجيه السؤال ================= */
@@ -1006,7 +1138,7 @@
   /* ================= رسالة خارج النطاق ================= */
   function capabilityText(lang) {
     if (lang === 'en') {
-      return 'What I can do right now:\n' +
+      return 'I am the Mozkrat assistant. I help with maths and searching the library, and I cannot answer other topics.\n\nWhat I can do right now:\n' +
         '• Solve first-degree equations (2x+5=15, 3(x-2)=x+4)\n' +
         '• Percentages: 15% of 200, discount and increase\n' +
         '• Ratio and proportion: divide 600 in the ratio 2:3\n' +
@@ -1017,7 +1149,7 @@
         '• Average of a set of numbers\n' +
         '• Search the library of 404 notes, exams, assessments and solutions';
     }
-    return 'اللي المساعد بيعرفه دلوقتي:\n' +
+    return 'أنا مساعد مذكرة التفوق — بساعد في الرياضيات والبحث في المكتبة، ومش بعرف أجاوب في مواضيع تانية.\n\nاللي بعرفه دلوقتي:\n' +
       '• حل معادلات الدرجة الأولى (2س+5=15، 3(س-2)=س+4)\n' +
       '• النسبة المئوية: 15% من 200، والخصم والزيادة\n' +
       '• النسبة والتناسب: قسمة 600 بنسبة 2:3\n' +
@@ -1026,7 +1158,7 @@
       '• الحجم: مكعب ومتوازي مستطيلات\n' +
       '• تحويل الوحدات: 5 كم إلى م، 3 كجم إلى جم، 90 دقيقة إلى ساعات\n' +
       '• المتوسط الحسابي لمجموعة أعداد\n' +
-      '• البحث في مكتبة 404 مادة (مذكرات، نماذج، تقييمات، حلول)';
+      '• البحث في مكتبة 404 مادة (مذكرات، نماذج، تقييمات، حلول)\n\nاسألني عن درس معيّن أو اكتب معادلة زي 2x+5=15 وأنا أحلها لك.';
   }
 
   function scopeMsg(lang, mathFailed) {
@@ -1057,6 +1189,9 @@
     var q = (text || '').trim();
     if (!q) return;
     userMsg(q);
+
+    var chat = chitChat(q);
+    if (chat) { botMsg(chat); scrollLog(); return; }
 
     var mr = solveAny(q);
     if (mr) {
@@ -1118,6 +1253,7 @@
     var seen = {};
     var near = nearMatches(q, null, seen);
     if (near.length) {
+      if (!res.q.grade && !res.q.kind && !res.q.stage && !res.q.term && near[0].c <= 1) { scopeMsg(langOf(q), false); scrollLog(); return; }
       if (!res.q.grade && !res.q.kind && !res.q.stage && !res.q.term) botMsg(capabilityText(langOf(q)));
       botMsg('مفيش حاجة بالاسم ده بالظبط، بس دي أقرب حاجات لسؤالك:');
       renderItems(near.map(function (r) { return { it: r.it, video: false }; }));
