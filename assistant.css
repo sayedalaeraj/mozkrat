@@ -81,3 +81,8 @@
 .asst-answer-rtl{display:block;text-align:start}
 .asst-answer-rtl div{font-size:12.8px;font-weight:700;color:#fff6d6;line-height:1.65;margin-top:2px}
 [data-theme="dark"] .asst-eq-rtl{color:var(--ink-2)}
+
+/* رسالة نطاق المساعد: بنحافظ على سطور القائمة */
+.asst-scope{white-space:pre-line}
+/* سطر إنجليزي جوه كارت الحل */
+.asst-solve[dir="ltr"] .asst-step small{text-align:start}
