@@ -20,9 +20,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: جلب الملفات
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
       - name: تجهيز Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '20'
       - name: بناء data.json من المدونة ويوتيوب
@@ -32,12 +32,20 @@ jobs:
           node -e "const fs=require('fs'),c=require('crypto');const b=fs.readFileSync('data.json');const h=c.createHash('sha1').update(b).digest('hex').slice(0,12);let t=new Date().toISOString();try{t=JSON.parse(b.toString()).builtAt||t}catch(e){}fs.writeFileSync('version.json',JSON.stringify({v:h,t:t})+'\n');"
       - name: حفظ التغييرات
         run: |
+          # الفرع الرئيسي بس هو اللي بيتحفظ عليه، وأي فرع تاني التشغيل بتاعه بينجح من غير حفظ
+          BRANCH="${{ github.event.repository.default_branch }}"
+          BRANCH="${BRANCH:-main}"
+          if [ "$GITHUB_REF_NAME" != "$BRANCH" ]; then
+            echo "التشغيل على ($GITHUB_REF_NAME) مش $BRANCH — تخطي الحفظ"
+            exit 0
+          fi
           git config user.name "mozkrat-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data.json version.json
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في البيانات"
-          else
-            git commit -m "تحديث تلقائي للبيانات"
-            git push
+            exit 0
           fi
+          git commit -m "تحديث تلقائي للبيانات"
+          # بنحدد الفرع بالاسم عشان يشتغل حتى لو الـcheckout جاب HEAD منفصل
+          git push origin "HEAD:$BRANCH"
