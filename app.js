@@ -666,7 +666,7 @@ function renderFilters() {
 }
 
 function filtered() {
-  const q = norm(state.q);
+  const q = norm(window.MT_I18N ? window.MT_I18N.q(state.q) : state.q);
   return GROUPS.filter(g => {
     if (state.grade && g.g !== state.grade) return false;
     if (state.kind && g.k !== state.kind) return false;
@@ -774,9 +774,16 @@ function renderItem(g) {
       ? `<a class="btn btn-gold" href="${esc(g.p)}" target="_blank" rel="noopener">استكمال القراءة والتحميل — اقرأ الباقي على الموقع</a>`
       : `<p class="lead">مفيش صفحة على الموقع للمذكرة دي.</p>`);
 
+  /* إنجليزي: سطر وصف بالإنجليزي فوق العنوان، والعنوان الأصلي بيفضل زي ما هو */
+  const enUI = (window.MT_I18N && window.MT_I18N.lang === 'en') ? window.MT_I18N : null;
+  const enHead = enUI ? `<p class="item-en-title">${esc(enUI.titleEn(g))}</p>` : '';
+  const arNote = enUI ? `<p class="item-ar-note">${esc(enUI.noteEn)}</p>` : '';
+
   $('#itemBody').innerHTML = `
+    ${enHead}
     <h1 class="item-title">${esc(g.t)}</h1>
     <div class="tags">${tags}</div>
+    ${arNote}
     <div class="item-share">
       <button class="share-pill" id="itemShare" type="button">${ICO.share}<span>نسخ لينك المنشور / مشاركة</span></button>
     </div>
