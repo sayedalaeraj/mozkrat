@@ -906,14 +906,15 @@
     box.className = 'amsg bot asst-solve';
     var html = '';
     (res.steps || []).forEach(function (st, i) {
+      var mm = lang === 'en' ? String(st.math).replace(/س/g, 'x') : String(st.math);
       var line = st.arabic
-        ? '<div class="asst-eq asst-eq-rtl" dir="rtl">' + escHtml(st.math) + '</div>'
-        : '<div class="asst-eq" dir="ltr">' + escHtml(ltrSafe(st.math)) + '</div>';
-      html += '<div class="asst-step"><span class="asst-sl">' + arNum(i + 1) + '</span><div><small>' +
+        ? '<div class="asst-eq asst-eq-rtl" dir="rtl">' + escHtml(mm) + '</div>'
+        : '<div class="asst-eq" dir="ltr">' + escHtml(ltrSafe(mm)) + '</div>';
+      html += '<div class="asst-step"><span class="asst-sl">' + (lang === 'en' ? String(i + 1) : arNum(i + 1)) + '</span><div><small>' +
         escHtml(st.label) + '</small>' + line + '</div></div>';
     });
     html += '<div class="asst-answer' + (lang === 'ar' ? ' asst-answer-rtl' : '') + '"><small>' + escHtml(t.answer) +
-      '</small><div dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' + escHtml(ltrSafe(res.answer)) + '</div></div>';
+      '</small><div dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' + escHtml(ltrSafe(lang === 'en' ? String(res.answer).replace(/س/g, 'x') : res.answer)) + '</div></div>';
     html += '<p class="asst-tip">' + escHtml(lang === 'ar'
       ? 'الحل بالخطوات جوّه التطبيق، من غير إنترنت. اكتب السؤال بالعربي أو الإنجليزي.'
       : 'Solved on your device, no internet needed. Ask in English or Arabic.') + '</p>';
