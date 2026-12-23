@@ -115,6 +115,18 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-mozakrat.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-2-hal-kotob.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-3-namazeg.html</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
@@ -134,12 +146,6 @@
   </url>
   <url>
     <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-hal-kotob.html</loc>
-    <lastmod>2026-12-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-2-hal-kotob.html</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -181,16 +187,22 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-mozakrat.html</loc>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-3-mozakrat.html</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-3-mozakrat.html</loc>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/i/hl-tdrybat-nhaya-alshhr-alawl-ryadyat-awly-eadad-ecbc16.html</loc>
     <lastmod>2026-12-23</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/i/hl-ktab-alryadyat-tanya-eadady-nhaya-alshhr-alaw-614bd6.html</loc>
+    <lastmod>2026-12-23</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://sayedalaeraj.github.io/mozkrat/library/i/mzkra-altfwq-mragaa-lyla-alamthan-ryadyat-alsf-a-fd5dbc.html</loc>
