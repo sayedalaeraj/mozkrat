@@ -34,6 +34,7 @@
 <link rel="icon" href="icon-512.png" sizes="512x512">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css?v=68">
+<link rel="stylesheet" href="assistant.css?v=1">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -182,6 +183,11 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
       <input id="homeSearch" type="search" inputmode="search" placeholder="ابحث عن درس أو نموذج أو صف…" aria-label="بحث">
     </div>
 
+    <button class="asst-cta" id="asstCta" type="button" aria-label="مساعد مذكرة التفوق">
+      <span class="asst-cta-ico" aria-hidden="true">✍️</span>
+      <span><strong>مساعد مذكرة التفوق</strong><small>اسأل عن مذكرة أو اكتب معادلة زي 2س+5=15</small></span>
+    </button>
+
     <div class="section-head"><h2>الصفوف</h2></div>
     <div class="chips" id="homeGrades"></div>
 
@@ -226,7 +232,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
         </ul>
       </div>
     </nav>
-    <div class="footnote">مذكرة التفوق — تطبيق مجاني لطلاب الرياضيات. · <a href="mozkrat.apk" download style="color:inherit;text-decoration:underline;text-underline-offset:3px">حمّل نسخة الأندرويد</a> · <a href="library/" style="color:inherit;text-decoration:underline;text-underline-offset:3px">فهرس المكتبة كامل</a> · <a href="terms.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px">شروط الاستخدام</a> · <a href="legal.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px">بيانات الموقع</a><br><a href="https://www.facebook.com/Sayed1yasser">فيسبوك</a><br><a href="https://www.youtube.com/@mathematicsexplanation">يوتيوب</a><br><a href="https://www.tiktok.com/@sayed11yasser">تيك توك</a></div>
+    <div class="footnote">مذكرة التفوق — تطبيق مجاني لطلاب الرياضيات. · <a href="mozkrat.apk" download style="color:inherit;text-decoration:underline;text-underline-offset:3px">حمّل نسخة الأندرويد</a> · <a href="library/" style="color:inherit;text-decoration:underline;text-underline-offset:3px">فهرس المكتبة كامل</a> · <a href="terms.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px">شروط الاستخدام</a> · <a href="legal.html" style="color:inherit;text-decoration:underline;text-underline-offset:3px">بيانات الموقع</a></div>
   </section>
 
   <!-- ================= صفحة الصف ================= -->
@@ -450,6 +456,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
 <script src="app.js?v=75"></script>
+<script src="assistant.js?v=1"></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
