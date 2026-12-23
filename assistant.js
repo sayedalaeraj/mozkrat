@@ -920,8 +920,11 @@
     var a = L.a - Rr.a, b = L.b - Rr.b, c = L.c - Rr.c;
     if (!a) return null;
     var steps = [], disc = b * b - 4 * a * c;
+    var std = (a === 1 ? '' : a === -1 ? '-' : a) + 'x\u00B2' +
+      (b ? (b > 0 ? ' + ' : ' - ') + (Math.abs(b) === 1 ? '' : Math.abs(b)) + 'x' : '') +
+      (c ? (c > 0 ? ' + ' : ' - ') + Math.abs(c) : '');
     steps.push({ label: (lang === 'ar' ? 'نرتّبها على الصورة أس² + بس + ج = 0' : 'Standard form ax² + bx + c = 0'),
-      math: sideText(LF(R(a), R(b))) + (c >= 0 ? ' + ' + c : ' - ' + Math.abs(c)) + ' = 0' });
+      math: std + ' = 0' });
     steps.push({ label: (lang === 'ar' ? 'أ = ' + a + ' ، ب = ' + b + ' ، ج = ' + c : 'a = ' + a + ', b = ' + b + ', c = ' + c), math: '' });
     steps.push({ label: (lang === 'ar' ? 'المميز = ب² − 4أج' : 'Discriminant = b² − 4ac'),
       math: b + '² − 4 × ' + a + ' × ' + c + ' = ' + nf(disc) });
