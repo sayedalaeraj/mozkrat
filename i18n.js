@@ -441,6 +441,7 @@
       return;
     }
     if (rec) {
+      if (data === rec.en) return;                     /* ده نص ترجمتنا — مش محتاج حاجة */
       if (rec.ar !== data) { rec.ar = data; rec.en = tr(data); }
       if (rec.en !== data) { try { n.nodeValue = rec.en; } catch (e) { } }
       return;
@@ -465,6 +466,7 @@
         continue;
       }
       if (saved) {
+        if (v === saved.en) continue;
         if (saved.ar !== v) { saved.ar = v; saved.en = tr(v); }
         if (saved.en !== v) el.setAttribute(a, saved.en);
         continue;
