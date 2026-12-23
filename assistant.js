@@ -345,12 +345,12 @@
     var src = cleanMath(text);
     var sqTest = String(text).replace(/[سxX]\s*\/\s*/g, '');
     if (/²|\^/.test(sqTest) || /[سxX]\s*(?:2|٢)\s*(?=[+\-=)]|$)/.test(sqTest)) {
-      return { ok: false, reason: 'السؤال ده فيه س أُس 2، وده بره نطاق الحلّال. الحلّال بيحل معادلات الدرجة الأولى بس (زي 2س+5=15).' };
+      return { ok: false, reason: 'السؤال ده فيه س أُس 2، وده بره نطاق الحلّال. الحلّال بيحل معادلات الدرجة الأولى بس (زي \u200E2س+5=15\u200E).' };
     }
     var parts = src.split('=');
-    if (parts.length !== 2) return { ok: false, reason: 'اكتب معادلة واحدة فيها علامة = واحدة، مثال: 2س+5=15.' };
+    if (parts.length !== 2) return { ok: false, reason: 'اكتب معادلة واحدة فيها علامة = واحدة، مثال: \u200E2س+5=15\u200E.' };
     if (!/[سxX]/.test(src)) {
-      return { ok: false, reason: 'المعادلة محتاجة مجهول (س). مثال: 2س+5=15.' };
+      return { ok: false, reason: 'المعادلة محتاجة مجهول (س). مثال: \u200E2س+5=15\u200E.' };
     }
     var L, Rr;
     try {
@@ -360,7 +360,7 @@
       if (e.message === 'twovar') return { ok: false, reason: 'الحلّال بيحل معادلة بمتغير واحد (س) بس. فيه هنا ص أو y كمان.' };
       if (e.message === 'div0') return { ok: false, reason: 'فيه قسمة على صفر في المعادلة، راجع الأرقام.' };
       if (e.message === 'quad') return { ok: false, reason: 'المعادلة دي من الدرجة التانية بعد الفك، وده بره نطاق الحلّال.' };
-      return { ok: false, reason: 'مقدرتش أقرا المعادلة. اكتبها بالشكل ده: 2س+5=15 أو 3س+4=2س+9.' };
+      return { ok: false, reason: 'مقدرتش أقرا المعادلة. اكتبها بالشكل ده: \u200E2س+5=15\u200E أو \u200E3س+4=2س+9\u200E.' };
     }
 
     var diff = lfSub(L, Rr);           /* diff = 0 */
@@ -437,7 +437,7 @@
       ? '<div class="asst-answer asst-answer-rtl"><small>النتيجة</small><div dir="rtl">' + escHtml(r.answer) + '</div></div>'
       : '<div class="asst-answer"><small>الحل</small><div dir="ltr">' + escHtml(ltrSafe(r.answer)) + '</div></div>';
     html += ans;
-    html += '<p class="asst-tip">الحل ده بالخطوات جوّه التطبيق، من غير إنترنت. لو المعادلة مش زي المكتوبة، اكتبها بالشكل: 2س+5=15</p>';
+    html += '<p class="asst-tip">الحل ده بالخطوات جوّه التطبيق، من غير إنترنت. لو المعادلة مش زي المكتوبة، اكتبها بالشكل: \u200E2س+5=15\u200E</p>';
     box.innerHTML = html;
     log().appendChild(box);
     scrollLog();
@@ -500,7 +500,7 @@
 
     if (looksLikeEquation(q)) {
       if (!isEquation(q)) {
-        botMsg('اكتب المعادلة كاملة بعلامة =، مثال: 2س+5=15');
+        botMsg('اكتب المعادلة كاملة بعلامة =، مثال: \u200E2س+5=15\u200E');
         scrollLog();
         return;
       }
@@ -570,7 +570,7 @@
     var form = document.getElementById('assistForm');
     var input = document.getElementById('assistInput');
     if (input) {
-      input.setAttribute('placeholder', 'اسأل عن مذكرة أو اكتب معادلة زي 2س+5=15');
+      input.setAttribute('placeholder', 'اسأل عن مذكرة أو اكتب معادلة زي \u200E2س+5=15\u200E');
       input.setAttribute('inputmode', 'text');
     }
     if (form && !document.getElementById('asstNote')) {
