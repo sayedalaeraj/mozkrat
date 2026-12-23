@@ -240,6 +240,7 @@
     'الإشعارات مش متسجّلة': 'Notifications are not registered',
     'الإشعارات مقفولة من إعدادات المتصفح': 'Notifications are blocked in the browser settings',
     'افتح التطبيق في كروم واسمح بالإشعارات.': 'Open the app in Chrome and allow notifications.',
+    'افتح إعدادات الموقع في كروم واسمح بالإشعارات، وبعدها ارجع هنا.': 'Open the site settings in Chrome, allow notifications, then come back here.',
     'دوس تفعيل عشان الاشتراك يتسجل ويوصلك كل جديد.': 'Tap Enable so the subscription registers and you get everything new.',
     'هيوصلك تنبيه بكل جديد على طول.': 'You get an alert for everything new right away.',
     'المتصفح مش بيدعم الإشعارات هنا.': 'This browser does not support notifications here.',
@@ -282,6 +283,9 @@
 
   /* عبارات بتتطابق جوه نص أطول (الأطول الأول) */
   var PHRASES = [
+    ['ديسمبر', 'Dec'], ['نوفمبر', 'Nov'], ['أكتوبر', 'Oct'], ['سبتمبر', 'Sep'],
+    ['أغسطس', 'Aug'], ['يوليو', 'Jul'], ['يونيو', 'Jun'], ['مايو', 'May'],
+    ['أبريل', 'Apr'], ['مارس', 'Mar'], ['فبراير', 'Feb'], ['يناير', 'Jan'],
     [' ملفات PDF', ' PDF files'],
     [' ملف PDF', ' PDF file'],
     [' ملف جديد', ' new files'],
@@ -358,7 +362,10 @@
         if (out.indexOf(PHRASES[i][0]) !== -1) out = out.split(PHRASES[i][0]).join(PHRASES[i][1]);
       }
       out = tidy(out);
-      if (out === core) return raw;      /* مفيش ترجمة: نسيب النص زي ما هو (محتوى عربي) */
+      if (out === core) {
+        /* مفيش ترجمة: المحتوى العربي بيفضل زي ما هو، بس الأرقام العربية بتتحول */
+        return /[\u0660-\u0669\u06F0-\u06F9]/.test(core) ? raw.replace(core, latinDigits(core)) : raw;
+      }
     } else {
       out = tidy(out);
     }
