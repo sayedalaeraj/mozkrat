@@ -21,12 +21,16 @@ jobs:
     steps:
       - name: جلب الملفات
         uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
       - name: تجهيز Node
         uses: actions/setup-node@v5
         with:
           node-version: '20'
       - name: بناء data.json من المدونة ويوتيوب
-        run: node build-data.mjs
+        # Keep publishing in the save step, not inside the builder.
+        run: env -u GITHUB_ACTIONS node build-data.mjs
       - name: كتابة ملف النسخة version.json
         run: |
           node -e "const fs=require('fs'),c=require('crypto');const b=fs.readFileSync('data.json');const h=c.createHash('sha1').update(b).digest('hex').slice(0,12);let t=new Date().toISOString();try{t=JSON.parse(b.toString()).builtAt||t}catch(e){}fs.writeFileSync('version.json',JSON.stringify({v:h,t:t})+'\n');"
@@ -41,11 +45,29 @@ jobs:
           fi
           git config user.name "mozkrat-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data.json version.json
+          git add -- data.json version.json posts.json feeds
+          shopt -s nullglob
+          covers=(tt-*.jpg)
+          if ((${#covers[@]})); then
+            git add -- "${covers[@]}"
+          fi
           if git diff --cached --quiet; then
             echo "لا يوجد تغيير في البيانات"
             exit 0
           fi
           git commit -m "تحديث تلقائي للبيانات"
-          # بنحدد الفرع بالاسم عشان يشتغل حتى لو الـcheckout جاب HEAD منفصل
-          git push origin "HEAD:$BRANCH"
+          # Only the generated-data commit is replayed; never force-push main.
+          for attempt in 1 2 3; do
+            git fetch origin "refs/heads/$BRANCH"
+            tip=$(git rev-parse FETCH_HEAD)
+            git rebase -X theirs "$tip"
+            if git push origin "HEAD:refs/heads/$BRANCH"; then
+              exit 0
+            fi
+            git fetch origin "refs/heads/$BRANCH"
+            if [ "$(git rev-parse FETCH_HEAD)" = "$tip" ]; then
+              exit 1
+            fi
+            echo "Branch advanced during push (attempt $attempt of 3)."
+          done
+          exit 1
