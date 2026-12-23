@@ -826,8 +826,8 @@
     var t = TXT[lang], raw = normMath(text);
     var src = cleanMath(raw);
     if (/²|\^/.test(raw)) return { ok: false, reason: (lang === 'ar' ? 'المعادلة دي فيها أُس 2 (درجة تانية)، والمساعد بيحل معادلات الدرجة الأولى بس.' : 'That equation has a squared term; this assistant solves first-degree equations only.') };
-    var parts = src.split('=');
-    if (parts.length !== 2) return { ok: false, reason: (lang === 'ar' ? 'اكتب معادلة واحدة فيها = واحدة، مثال: 2x+5=15' : 'Write one equation with a single =, e.g. 2x+5=15') };
+    var parts = src.split('=').map(function (p) { return p.replace(/[\s+\-*\/]+$/, '').replace(/^[\s]+/, ''); });
+    if (parts.length !== 2 || !parts[0] || !parts[1]) return { ok: false, reason: (lang === 'ar' ? 'اكتب معادلة واحدة فيها = واحدة، مثال: 2x+5=15' : 'Write one equation with a single =, e.g. 2x+5=15') };
     if (!/[سxX]/.test(src)) return { ok: false, reason: (lang === 'ar' ? 'المعادلة محتاجة مجهول (س).' : 'The equation needs a variable (x).') };
     var L, Rr;
     try { L = parseSide(tokenize(parts[0])); Rr = parseSide(tokenize(parts[1])); }
@@ -899,22 +899,37 @@
   }
 
   /* ================= عرض حل المسألة ================= */
-  function renderMath(res) {
+  /* قاعدة سيد: من رابعة ابتدائي لتالتة إعدادي أرقام ورموز إنجليزي، والباقي عربي.
+     ولو الطالب كتب بأرقام إنجليزي نتبع صيغته. */
+  function toArDigits(s) {
+    return String(s == null ? '' : s).replace(/\d/g, function (d) { return AR_D[+d]; })
+      .replace(/\./g, '\u066B').replace(/%/g, '\u066A');
+  }
+  function latinMode(q, lang) {
+    if (lang === 'en') return true;
+    if (/[0-9]/.test(String(q || ''))) return true;
+    var g = parseQuery(q).grade, list = gradeList(), i = list.indexOf(g);
+    return i >= 3 && i <= 8;
+  }
+  function renderMath(res, q) {
     var lang = res.lang || 'ar';
     var t = TXT[lang];
+    var latin = latinMode(q, lang);
+    function fmtTxt(x) { return latin ? String(x == null ? '' : x) : toArDigits(x); }
     var box = document.createElement('div');
     box.className = 'amsg bot asst-solve';
     var html = '';
     (res.steps || []).forEach(function (st, i) {
-      var mm = lang === 'en' ? String(st.math).replace(/س/g, 'x') : String(st.math);
+      var mm = latin ? String(st.math).replace(/س/g, 'x') : String(st.math);
+      mm = fmtTxt(mm);
       var line = st.arabic
         ? '<div class="asst-eq asst-eq-rtl" dir="rtl">' + escHtml(mm) + '</div>'
         : '<div class="asst-eq" dir="ltr">' + escHtml(ltrSafe(mm)) + '</div>';
-      html += '<div class="asst-step"><span class="asst-sl">' + (lang === 'en' ? String(i + 1) : arNum(i + 1)) + '</span><div><small>' +
+      html += '<div class="asst-step"><span class="asst-sl">' + (latin ? String(i + 1) : arNum(i + 1)) + '</span><div><small>' +
         escHtml(st.label) + '</small>' + line + '</div></div>';
     });
     html += '<div class="asst-answer' + (lang === 'ar' ? ' asst-answer-rtl' : '') + '"><small>' + escHtml(t.answer) +
-      '</small><div dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' + escHtml(ltrSafe(lang === 'en' ? String(res.answer).replace(/س/g, 'x') : res.answer)) + '</div></div>';
+      '</small><div dir="' + (lang === 'ar' ? 'rtl' : 'ltr') + '">' + escHtml(ltrSafe(fmtTxt(latin ? String(res.answer).replace(/س/g, 'x') : res.answer))) + '</div></div>';
     html += '<p class="asst-tip">' + escHtml(lang === 'ar'
       ? 'الحل بالخطوات جوّه التطبيق، من غير إنترنت. اكتب السؤال بالعربي أو الإنجليزي.'
       : 'Solved on your device, no internet needed. Ask in English or Arabic.') + '</p>';
@@ -981,7 +996,7 @@
     var mr = solveAny(q);
     if (mr) {
       if (mr.ok === false) { botMsg(mr.reason); scopeMsg(langOf(q), true); scrollLog(); return; }
-      renderMath(mr); return;
+      renderMath(mr, q); return;
     }
 
     if (looksLikeEquation(q)) {
