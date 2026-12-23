@@ -613,7 +613,7 @@
       steps.push({ label: t.part, math: nf(total) + ' ÷ ' + nf(tp) + ' = ' + nf(one, 4) });
       steps.push({ label: t.share + ' 1', math: nf(a) + ' × ' + nf(one, 4) + ' = ' + nf(a * one) });
       steps.push({ label: t.share + ' 2', math: nf(b) + ' × ' + nf(one, 4) + ' = ' + nf(b * one) });
-      return { kind: 'ratio', lang: lang, steps: steps, answer: nf(a * one) + ' : ' + nf(b * one) };
+      return { kind: 'ratio', lang: lang, steps: steps, answer: (lang === 'ar' ? 'الأول ' + nf(a * one) + ' والتاني ' + nf(b * one) : nf(a * one) + ' : ' + nf(b * one)) };
     }
     if (/تناسب|proportion|إذا كان|اذا كان|if\b|فكم|how many|rate|معدل/i.test(s)) {
       var ns = numsIn(s);
@@ -884,10 +884,72 @@
     return s;
   }
 
+
+  /* ================= معادلة الدرجة التانية ================= */
+  function cleanQuad(t) {
+    return arToLatin(String(t == null ? '' : t)).replace(/[^0-9.+\-*/()=سxX²^\s]/g, ' ').replace(/\s+/g, '');
+  }
+  function quadCoef(side) {
+    var t = String(side || '').replace(/\s+/g, '');
+    if (!t) return null;
+    var terms = t.match(/[+-]?[^+-]+/g);
+    if (!terms) return null;
+    var A = 0, B = 0, C = 0;
+    for (var i = 0; i < terms.length; i++) {
+      var x = terms[i], sign = 1;
+      if (x.charAt(0) === '+') x = x.slice(1);
+      else if (x.charAt(0) === '-') { sign = -1; x = x.slice(1); }
+      if (!x) return null;
+      var sq = /²|\^2/.test(x), hasX = /[xXس]/.test(x);
+      var numStr = x.replace(/²|\^2/g, '').replace(/[xXس*]/g, '');
+      if (/[^0-9.]/.test(numStr)) return null;
+      var v = numStr === '' ? 1 : parseFloat(numStr);
+      if (!isFinite(v)) return null;
+      if (sq) { if (!hasX) return null; A += sign * v; }
+      else if (hasX) B += sign * v;
+      else C += sign * v;
+    }
+    return { a: A, b: B, c: C };
+  }
+  function solveQuad(text, lang) {
+    var src = cleanQuad(text), t = TXT[lang];
+    var parts = src.split('=');
+    if (parts.length !== 2) return null;
+    var L = quadCoef(parts[0]), Rr = quadCoef(parts[1]);
+    if (!L || !Rr) return null;
+    var a = L.a - Rr.a, b = L.b - Rr.b, c = L.c - Rr.c;
+    if (!a) return null;
+    var steps = [], disc = b * b - 4 * a * c;
+    steps.push({ label: (lang === 'ar' ? 'نرتّبها على الصورة أس² + بس + ج = 0' : 'Standard form ax² + bx + c = 0'),
+      math: sideText(LF(R(a), R(b))) + (c >= 0 ? ' + ' + c : ' - ' + Math.abs(c)) + ' = 0' });
+    steps.push({ label: (lang === 'ar' ? 'أ = ' + a + ' ، ب = ' + b + ' ، ج = ' + c : 'a = ' + a + ', b = ' + b + ', c = ' + c), math: '' });
+    steps.push({ label: (lang === 'ar' ? 'المميز = ب² − 4أج' : 'Discriminant = b² − 4ac'),
+      math: b + '² − 4 × ' + a + ' × ' + c + ' = ' + nf(disc) });
+    if (disc < 0) {
+      return { kind: 'quad', lang: lang, steps: steps, answer: (lang === 'ar' ? 'مفيش حلول حقيقية لأن المميز سالب.' : 'No real solutions: the discriminant is negative.') };
+    }
+    var sq = Math.sqrt(disc);
+    if (disc === 0) {
+      var r0 = -b / (2 * a);
+      steps.push({ label: (lang === 'ar' ? 'المميز = 0، يبقى حل واحد' : 'Discriminant = 0, one root'), math: 'x = −' + b + ' ÷ (2 × ' + a + ') = ' + nf(r0, 4) });
+      return { kind: 'quad', lang: lang, steps: steps, answer: 'x = ' + nf(r0, 4) };
+    }
+    steps.push({ label: (lang === 'ar' ? 'الجذر التربيعي للمميز' : 'Square root of the discriminant'), math: '√' + nf(disc) + ' = ' + nf(sq, 4) });
+    var r1 = (-b + sq) / (2 * a), r2 = (-b - sq) / (2 * a);
+    steps.push({ label: (lang === 'ar' ? 'س = (−ب ± √المميز) ÷ 2أ' : 'x = (−b ± √D) ÷ 2a'),
+      math: '(' + (-b) + ' ± ' + nf(sq, 4) + ') ÷ ' + (2 * a) });
+    steps.push({ label: (lang === 'ar' ? 'الحل الأول' : 'First root'), math: 'x = ' + nf(r1, 4) });
+    steps.push({ label: (lang === 'ar' ? 'الحل التاني' : 'Second root'), math: 'x = ' + nf(r2, 4) });
+    return { kind: 'quad', lang: lang, steps: steps, answer: 'x = ' + nf(r1, 4) + (lang === 'ar' ? ' أو ' : ' or ') + 'x = ' + nf(r2, 4) };
+  }
+
   /* ================= توجيه السؤال ================= */
   function solveAny(text) {
     var lang = langOf(text), s = normMath(text);
-    if (/[=＝]/.test(s) && /[سxX]/.test(s) && /\d/.test(s)) return solveEqM(text, lang);
+    if (/[=＝]/.test(s) && /[سxX]/.test(s) && /\d/.test(s)) {
+      if (/²|\^2/.test(s)) { var qd = solveQuad(text, lang); if (qd) return qd; }
+      return solveEqM(text, lang);
+    }
     var r;
     if ((r = solvePercent(text, lang))) return r;
     if ((r = solveRatio(text, lang))) return r;
