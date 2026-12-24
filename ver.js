@@ -7,7 +7,8 @@
     if (!VER) return s;
     return s
       .replace(/(الإصدار)\s*[0-9]+(?:\.[0-9]+)*/g, '$1 ' + VER)
-      .replace(/(Version|Sürüm)\s+[0-9]+(?:\.[0-9]+)*/g, '$1 ' + VER);
+      .replace(/(Version|Sürüm)\s+[0-9]+(?:\.[0-9]+)*/g, '$1 ' + VER)
+      .replace(/\(v[0-9]+(?:\.[0-9]+)*\)/g, '(v' + VER + ')');
   }
   function stamp() {
     if (!VER) return;
@@ -27,10 +28,16 @@
     } catch (e) { }
   }
   function load() {
-    fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+    fetch('appversion.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.app) { VER = String(j.app); stamp(); } })
-      .catch(function () { });
+      .catch(function () { return null; })
+      .then(function (j) {
+        if (j && j.app) { VER = String(j.app); stamp(); return null; }
+        return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (k) { if (k && k.app) { VER = String(k.app); stamp(); } })
+          .catch(function () { });
+      });
   }
   window.stampAppVer = stamp;
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load);
