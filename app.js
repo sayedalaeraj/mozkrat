@@ -1807,6 +1807,54 @@ function initSW() {
 }
 
 
+
+/* ---------- صف «تحديث التطبيق» في صفحة تواصل ---------- */
+function initAppUpdate() {
+  const row = document.getElementById('updRow');
+  const st = document.getElementById('updState');
+  const ti = document.getElementById('updTitle');
+  const ch = document.getElementById('updChev');
+  if (!row || !st) return;
+  const L = {
+    ar: { need: 'حمّل التحديث', cur: 'الإصدار الحالي', latest: 'أحدث إصدار متاح', ok: 'التطبيق محدّث', err: 'تعذّر قراءة بيانات الإصدار', title: 'تحديث التطبيق' },
+    en: { need: 'Download update', cur: 'Current version', latest: 'Latest version', ok: 'App is up to date', err: 'Could not read version data', title: 'App update' },
+    tr: { need: 'Güncellemeyi indir', cur: 'Geçerli sürüm', latest: 'En son sürüm', ok: 'Uygulama güncel', err: 'Sürüm bilgisi okunamadı', title: 'Uygulama güncellemesi' },
+    fr: { need: 'Télécharger la mise à jour', cur: 'Version actuelle', latest: 'Dernière version', ok: 'Application à jour', err: 'Données de version illisibles', title: 'Mise à jour de l’application' },
+    de: { need: 'Update herunterladen', cur: 'Aktuelle Version', latest: 'Neueste Version', ok: 'App ist aktuell', err: 'Versionsdaten nicht lesbar', title: 'App-Update' }
+  };
+  const lang = (window.MT_I18N && window.MT_I18N.lang) || document.documentElement.lang || 'ar';
+  const T = L[String(lang).slice(0, 2)] || L.ar;
+  const cmp = (a, b) => {
+    const A = String(a).split('.').map(Number), B = String(b).split('.').map(Number);
+    for (let i = 0; i < Math.max(A.length, B.length); i++) { const x = A[i] || 0, y = B[i] || 0; if (x !== y) return x - y; }
+    return 0;
+  };
+  const m = (navigator.userAgent || '').match(/MozkratApp\/([0-9.]+)/);
+  const inApp = !!m;
+  const cur = m ? m[1] : '';
+  ti.textContent = T.title;
+  fetch('appversion.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(j => {
+      const latest = j && j.app ? String(j.app) : '';
+      if (!latest) { st.textContent = T.err; return; }
+      const needs = inApp && cur && cmp(cur, latest) < 0;
+      row.href = 'mozkrat.apk';
+      if (needs) {
+        row.classList.add('upd-available');
+        ti.textContent = T.need;
+        st.textContent = T.cur + ': ' + cur + ' — ' + T.latest + ': ' + latest;
+        if (ch) ch.textContent = '⬇';
+      } else {
+        row.classList.add('upd-ok');
+        st.textContent = (inApp ? T.ok : T.cur + ': ' + latest) + (inApp ? ' — ' + T.cur + ': ' + (cur || latest) : '');
+        if (ch) ch.textContent = '✓';
+      }
+    })
+    .catch(() => { st.textContent = T.err; });
+}
+window.initAppUpdate = initAppUpdate;
+
 /* ---------- إعلانات Adsterra: بانرات فقط (بدون popup ولا interstitial) ---------- */
 const AD_ZONES = {
   small: { key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 },
@@ -1876,7 +1924,7 @@ function initAds() {
 window.initAds = initAds;
 
 document.addEventListener('DOMContentLoaded', () => {
-  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif', 'initAds'].forEach(fn => {
+  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif', 'initAds', 'initAppUpdate'].forEach(fn => {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
   });
   loadData().then(() => {
