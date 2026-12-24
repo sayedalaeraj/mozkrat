@@ -471,9 +471,9 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
     try {
       await OneSignal.init({
         appId: '1f1461fb-92dc-47aa-8cd0-6effa014e30c',
-        serviceWorkerPath: '/mozkrat/push/OneSignalSDKWorker.js',
-        serviceWorkerParam: { scope: '/mozkrat/push/' },
-        serviceWorkerUpdaterPath: '/mozkrat/push/OneSignalSDKWorker.js',
+        serviceWorkerPath: '/push/OneSignalSDKWorker.js',
+        serviceWorkerParam: { scope: '/push/' },
+        serviceWorkerUpdaterPath: '/push/OneSignalSDKWorker.js',
         notifyButton: { enable: false }
       });
       window.__OS = OneSignal;
