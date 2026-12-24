@@ -13,7 +13,7 @@ const RSS = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL_ID;
 const TG = 'https://t.me/s/akhbarona_sayed';
 const OUT = new URL('./data.json', import.meta.url);
 const VOUT = new URL('./version.json', import.meta.url);
-const APP_VERSION = '2.3';   /* رقم إصدار التطبيق — المصدر الوحيد للفوتر وكل الصفحات */
+const APP_VERSION = '2.3.1';   /* رقم إصدار التطبيق — المصدر الوحيد للفوتر وكل الصفحات */
 
 const norm = s => (s || '')
   .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
