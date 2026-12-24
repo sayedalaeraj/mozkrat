@@ -1,12 +1,20 @@
 {
  "version": 1,
- "generated_at": "2026-12-22T15:33:23+02:00",
+ "generated_at": "2026-12-24T15:33:32+02:00",
  "channel": {
   "handle": "@MathematicsExplanation",
   "url": "https://www.youtube.com/@mathematicsexplanation",
   "name": "السيد الأعرج"
  },
  "videos": [
+  {
+   "id": "xCj0fX92uCo",
+   "url": "https://www.youtube.com/watch?v=xCj0fX92uCo",
+   "title": "حل النموذج #الاسترشادي العاشر للوزارة 2027 | #رياضيات تالتة إعدادي #الترم_الأول   #السيد_الأعرج",
+   "published_at": "2026-12-24T15:30:20+02:00",
+   "thumbnail": "https://i.ytimg.com/vi/xCj0fX92uCo/hqdefault.jpg",
+   "duration": "19:39"
+  },
   {
    "id": "MfXkLb-XocA",
    "url": "https://www.youtube.com/watch?v=MfXkLb-XocA",
@@ -118,14 +126,6 @@
    "published_at": "2026-12-05T03:00:09+02:00",
    "thumbnail": "https://i.ytimg.com/vi/-ix5H1ND7cE/hqdefault.jpg",
    "duration": "15:41"
-  },
-  {
-   "id": "hPFHhlcBrss",
-   "url": "https://www.youtube.com/watch?v=hPFHhlcBrss",
-   "title": "حل تقييم الأسبوع 13 | ص 52 و 53 | كتاب التقييمات رياضيات أولى إعدادي الترم الأول 2027 #السيد_الأعرج",
-   "published_at": "2026-12-04T09:30:10+02:00",
-   "thumbnail": "https://i.ytimg.com/vi/hPFHhlcBrss/hqdefault.jpg",
-   "duration": "19:36"
   }
  ]
 }
