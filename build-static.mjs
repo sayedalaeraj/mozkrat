@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const SITE = 'https://sayedalaeraj.github.io/mozkrat';
+const SITE = 'https://app.akhbarona.dpdns.org';
 const BLOG = 'https://akhbaronasayed.blogspot.com';
 const CHANNEL = 'https://www.youtube.com/@mathematicsexplanation';
 const GA_ID = 'G-Q02GCBL9S9';
