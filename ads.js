@@ -23,7 +23,28 @@
     };
     setTimeout(check, 3000);
   }
+
+  /* نفس رقم الإصدار من المصدر الواحد (version.json → app) للصفحات اللي مش بتحمّل ver.js */
+  function stampVer() {
+    try {
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j || !j.app) return;
+          var v = String(j.app), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
+          while ((n = w.nextNode())) {
+            var t = n.nodeValue || '';
+            if (!/الإصدار|Version|Sürüm/.test(t)) continue;
+            var nt = t.replace(/(الإصدار)\s*[0-9]+(?:\.[0-9]+)*/g, '$1 ' + v)
+                      .replace(/(Version|Sürüm)\s+[0-9]+(?:\.[0-9]+)*/g, '$1 ' + v);
+            if (nt !== t) n.nodeValue = nt;
+          }
+        })
+        .catch(function () { });
+    } catch (e) { }
+  }
   function boot() {
+    try { stampVer(); } catch (e) { }
     var slots = document.querySelectorAll('.ad-slot');
     for (var i = 0; i < slots.length; i++) mount(slots[i]);
   }
