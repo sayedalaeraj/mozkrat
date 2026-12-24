@@ -106,7 +106,10 @@ window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);
 gtag('js',new Date());gtag('config','${GA_ID}');
 </script>`;
 
-const CSS = `:root{--g:#0b3d2e;--g2:#166b4a;--gold:#e0bb46;--ink:#12261e;--muted:#5d7168;--line:#e2eae3;--bg:#f5f8f4}
+const CSS = `.ad-slot{display:flex;justify-content:center;margin:18px 0;min-height:50px;max-height:100px;overflow:hidden}
+.ad-slot[hidden]{display:none!important}
+.ad-slot iframe{max-width:100%;border:0}
+:root{--g:#0b3d2e;--g2:#166b4a;--gold:#e0bb46;--ink:#12261e;--muted:#5d7168;--line:#e2eae3;--bg:#f5f8f4}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.85}
 a{color:#0d6b46}
@@ -172,11 +175,13 @@ ${GA}
 <nav class="crumbs">${crumbs}</nav>
 <main>
 ${body}
+<div class="ad-slot" data-ad="page-bottom" data-size="small"></div>
 </main>
 <footer class="foot">
   <p><a href="${SITE}/library/">المكتبة الكاملة</a> · <a href="${SITE}/">التطبيق</a> · <a href="${BLOG}/">موقع أخبارنا</a> · <a href="${CHANNEL}">يوتيوب</a> · <a href="${SITE}/privacy.html">سياسة الخصوصية</a></p>
   <p>${BRAND} — ملازم ومذكرات الرياضيات ونماذج الامتحانات وحلولها مع ${AUTHOR}.</p>
 </footer>
+<script src="${SITE}/ads.js" defer></script>
 </body>
 </html>`;
 }

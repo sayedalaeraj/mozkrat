@@ -580,13 +580,11 @@ function renderHomeSections() {
     blocks.push(sectionHTML('تليجرام', cards, 'data-home-tg="1"', tgs.length));
   }
 
-  /* بانرات: تحت الهيدر، بين أول قسمين، وسط الأقسام، وقبل الفوتر */
+  /* 3 بانرات في الرئيسية بس: تحت الهيرو، وسط الأقسام، وقبل الفوتر — كلها 320x50 */
   if (blocks.length) blocks.unshift('<div class="ad-slot" data-ad="home-top" data-size="small"></div>');
   if (blocks.length > 2) blocks.splice(2, 0,
     '<div class="ad-slot" data-ad="home-mid" data-size="small"></div>');
-  if (blocks.length > 5) blocks.splice(5, 0,
-    '<div class="ad-slot" data-ad="home-mid2" data-size="square"></div>');
-  blocks.push('<div class="ad-slot" data-ad="home-bottom" data-size="square"></div>');
+  blocks.push('<div class="ad-slot" data-ad="home-bottom" data-size="small"></div>');
   box.innerHTML = blocks.join('');
   if (window.initAds) { try { window.initAds(); } catch (e) { } }
   bindCards(box);
@@ -790,9 +788,8 @@ function renderItem(g) {
     ${bits.length ? `<p class="lead">${esc(bits.join(' · '))}</p>` : ''}
     ${imgsHTML}
     ${bodyParas ? `<div class="item-full">${bodyParas}</div>` : ''}
-    <div class="ad-slot" data-ad="item-square" data-size="square"></div>
-    <div class="ad-slot" data-ad="item-bottom" data-size="small"></div>
-    <div class="item-cta">${cta}</div>`;
+    <div class="item-cta">${cta}</div>
+    <div class="ad-slot" data-ad="item-bottom" data-size="small"></div>`;
   if (window.initAds) { try { window.initAds(); } catch (e) { } }
   const back = $('#itemBack');
   if (back) back.onclick = () => go(state.prevTab || 'lib');
@@ -1820,6 +1817,7 @@ const AD_ZONES = {
 
 function mountAdSlot(slot) {
   if (!slot || slot.dataset.loaded) return;
+  if (slot.closest('#welcome, .welcome, #splash, .splash, #loading, .loading')) { slot.hidden = true; return; }
   const z = AD_ZONES[slot.dataset.size || 'small'];
   if (!z || !z.key) { slot.hidden = true; return; }
   slot.dataset.loaded = '1';
@@ -1848,7 +1846,20 @@ function mountAdSlot(slot) {
   };
   setTimeout(check, 3000);
 }
+/* بانر واحد في آخر محتوى كل صفحة (المكتبة/الفيديوهات/الصف/تواصل) قبل الفوتر */
+function ensureViewAds() {
+  ['lib', 'vid', 'grade', 'me'].forEach((id) => {
+    const v = document.getElementById('view-' + id);
+    if (!v || v.querySelector('.ad-slot')) return;
+    const d = document.createElement('div');
+    d.className = 'ad-slot';
+    d.setAttribute('data-ad', 'view-' + id);
+    d.setAttribute('data-size', 'small');
+    v.appendChild(d);
+  });
+}
 function initAds() {
+  try { ensureViewAds(); } catch (e) { }
   const slots = Array.from(document.querySelectorAll('.ad-slot'));
   if (!slots.length) return;
   if ('IntersectionObserver' in window) {

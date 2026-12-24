@@ -13,6 +13,7 @@ const RSS = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + CHANNEL_ID;
 const TG = 'https://t.me/s/akhbarona_sayed';
 const OUT = new URL('./data.json', import.meta.url);
 const VOUT = new URL('./version.json', import.meta.url);
+const APP_VERSION = '2.3';   /* رقم إصدار التطبيق — المصدر الوحيد للفوتر وكل الصفحات */
 
 const norm = s => (s || '')
   .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
@@ -537,7 +538,7 @@ if (postsOut) {
 
 /* بصمة صغيرة جدًا: التطبيق بيسأل عليها كل ٥ ثواني ويعمل سحب للبيانات بس لو اتغيرت */
 const fp = createHash('sha1').update(JSON.stringify([items, articles, videos, data.tiktok, tg])).digest('hex').slice(0, 12);
-await writeFile(VOUT, JSON.stringify({ v: fp, t: data.builtAt }) + '\n', 'utf8');
+await writeFile(VOUT, JSON.stringify({ v: fp, t: data.builtAt, app: APP_VERSION }) + '\n', 'utf8');
 console.log(JSON.stringify({ unchanged, 
   items: items.length, articles: articles.length, videos: videos.length,
   tiktok: data.tiktok.length, builtAt: data.builtAt, sources: data.sources,

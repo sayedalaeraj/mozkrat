@@ -460,25 +460,10 @@
   }
 
 
-  /* ============ 7) رقم إصدار التطبيق ============ */
-  var APP_VER = '2.0';
+  /* ============ 7) رقم إصدار التطبيق ============
+     مفيش رقم مكتوب هنا: الرقم بييجي من version.json (الحقل app) عن طريق ver.js */
   function stampVersion() {
-    try {
-      var el = document.getElementById('verNum');
-      if (el && el.textContent !== APP_VER) el.textContent = APP_VER;
-    } catch (e) { }
-    try {
-      if (!document.body) return;
-      var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
-      var n;
-      while ((n = walker.nextNode())) {
-        var v = n.nodeValue || '';
-        if (/الإصدار\s*[0-9]/.test(v)) {
-          var nv = v.replace(/الإصدار\s*[0-9.]+/, 'الإصدار ' + APP_VER);
-          if (nv !== v) n.nodeValue = nv;
-        }
-      }
-    } catch (e) { }
+    try { if (typeof window.stampAppVer === 'function') window.stampAppVer(); } catch (e) { }
   }
 
   /* ============ تشغيل ============ */
