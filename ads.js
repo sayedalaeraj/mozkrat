@@ -41,7 +41,7 @@
           var v = String(j.app), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
           while ((n = w.nextNode())) {
             var t = n.nodeValue || '';
-            if (!/الإصدار|Version|Sürüm/.test(t)) continue;
+            if (!/الإصدار|Version|Sürüm|\(v[0-9]/.test(t)) continue;
             var nt = t.replace(/(الإصدار)\s*[0-9]+(?:\.[0-9]+)*/g, '$1 ' + v)
                       .replace(/(Version|Sürüm)\s+[0-9]+(?:\.[0-9]+)*/g, '$1 ' + v)
                       .replace(/\(v[0-9]+(?:\.[0-9]+)*\)/g, '(v' + v + ')');
