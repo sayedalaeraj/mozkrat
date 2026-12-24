@@ -486,6 +486,10 @@ for (const [gs] of GRADE_LABEL) if ((byGrade.get(gs) || []).length) push(gradeUr
 for (const [ks] of KIND_LABEL) if ((byKind.get(ks) || []).length) push(kindUrl(ks), '0.7', 'weekly');
 for (const [, c] of comboPages) push(comboUrl(c.gs, c.ks), '0.7', 'weekly');
 for (const g of all) push(itemUrl(g), '0.6', 'monthly', g.d || TODAY);
+push(SITE + '/en.html', '0.8', 'monthly');
+push(SITE + '/tr.html', '0.8', 'monthly');
+push(SITE + '/fr.html', '0.8', 'monthly');
+push(SITE + '/de.html', '0.8', 'monthly');
 push(SITE + '/privacy.html', '0.3', 'yearly');
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

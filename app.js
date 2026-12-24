@@ -775,9 +775,9 @@ function renderItem(g) {
       : `<p class="lead">مفيش صفحة على الموقع للمذكرة دي.</p>`);
 
   /* إنجليزي: سطر وصف بالإنجليزي فوق العنوان، والعنوان الأصلي بيفضل زي ما هو */
-  const enUI = (window.MT_I18N && window.MT_I18N.lang === 'en') ? window.MT_I18N : null;
-  const enHead = enUI ? `<p class="item-en-title">${esc(enUI.titleEn(g))}</p>` : '';
-  const arNote = enUI ? `<p class="item-ar-note">${esc(enUI.noteEn)}</p>` : '';
+  const locUI = (window.MT_I18N && window.MT_I18N.lang !== 'ar') ? window.MT_I18N : null;
+  const enHead = locUI ? `<p class="item-en-title">${esc(locUI.titleFor(g))}</p>` : '';
+  const arNote = locUI ? `<p class="item-ar-note">${esc(locUI.note)}</p>` : '';
 
   $('#itemBody').innerHTML = `
     ${enHead}
