@@ -121,6 +121,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-namazeg.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-3-mozakrat.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -169,7 +175,7 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-3-malazem.html</loc>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-3-maqalat.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -187,16 +193,16 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/edadi-1-namazeg.html</loc>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/thanawi-2-taqyimat.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://sayedalaeraj.github.io/mozkrat/library/s/thanawi-2-taqyimat.html</loc>
+    <loc>https://sayedalaeraj.github.io/mozkrat/library/i/amthan-alazhr-alshryf-almwhd-ryadyat-alsf-alawl-720d4a.html</loc>
     <lastmod>2026-12-24</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://sayedalaeraj.github.io/mozkrat/library/i/qwanyn-wmstlhat-ryadyat-talta-eadady-altrm-alawl-246895.html</loc>
