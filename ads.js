@@ -27,8 +27,15 @@
   /* نفس رقم الإصدار من المصدر الواحد (version.json → app) للصفحات اللي مش بتحمّل ver.js */
   function stampVer() {
     try {
-      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      fetch('appversion.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (j) {
+          if (j && j.app) return j;
+          return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .catch(function () { return null; });
+        })
         .then(function (j) {
           if (!j || !j.app) return;
           var v = String(j.app), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
@@ -36,7 +43,8 @@
             var t = n.nodeValue || '';
             if (!/الإصدار|Version|Sürüm/.test(t)) continue;
             var nt = t.replace(/(الإصدار)\s*[0-9]+(?:\.[0-9]+)*/g, '$1 ' + v)
-                      .replace(/(Version|Sürüm)\s+[0-9]+(?:\.[0-9]+)*/g, '$1 ' + v);
+                      .replace(/(Version|Sürüm)\s+[0-9]+(?:\.[0-9]+)*/g, '$1 ' + v)
+                      .replace(/\(v[0-9]+(?:\.[0-9]+)*\)/g, '(v' + v + ')');
             if (nt !== t) n.nodeValue = nt;
           }
         })
