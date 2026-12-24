@@ -449,3 +449,9 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
 .ad-slot iframe{max-width:100%;border:0}
 .ad-slot{max-height:120px;overflow:hidden}
 @media(max-width:700px){.ad-slot{max-height:100px}}
+
+/* صف تحديث التطبيق */
+.row-btn.upd-available{background:#0b6b3a;border-color:#0b6b3a;color:#fff}
+.row-btn.upd-available .row-txt strong,.row-btn.upd-available .row-txt small,.row-btn.upd-available .chev{color:#fff}
+.row-btn.upd-ok{background:#f1f7f2}
+.row-btn.upd-ok .chev{color:#0b6b3a;font-weight:800}
