@@ -4,8 +4,9 @@
   "description": "مذكرة التفوق Mozkrat El Tafawok - Math Notes — مذكرات وملازم الرياضيات ونماذج الوزارة وحلولها وشرح الفيديو مع الأستاذ السيد الأعرج.",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": "./?src=pwa",
-  "scope": "./",
+  "id": "/?src=pwa",
+  "start_url": "https://app.akhbarona.dpdns.org/?src=pwa",
+  "scope": "https://app.akhbarona.dpdns.org/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#f3f6f2",
@@ -36,7 +37,7 @@
   "shortcuts": [
     {
       "name": "المكتبة",
-      "url": "./?tab=lib",
+      "url": "https://app.akhbarona.dpdns.org/?tab=lib",
       "icons": [
         {
           "src": "icon-192.png",
@@ -46,7 +47,7 @@
     },
     {
       "name": "الفيديوهات",
-      "url": "./?tab=vid",
+      "url": "https://app.akhbarona.dpdns.org/?tab=vid",
       "icons": [
         {
           "src": "icon-192.png",
