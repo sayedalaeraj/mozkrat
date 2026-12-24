@@ -127,6 +127,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://app.akhbarona.dpdns.org/library/s/thanawi-1-taqyimat.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://app.akhbarona.dpdns.org/library/s/edadi-3-namazeg.html</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
@@ -203,6 +209,12 @@
     <lastmod>2026-12-24</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/egabat-gmya-altqyymat-alasbwaya-ryadyat-awly-tha-630c8d.html</loc>
+    <lastmod>2026-12-24</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://app.akhbarona.dpdns.org/library/i/nmwzg-mn-eadad-alastaz-alsyd-alaarg-ryadyat-talt-1de7e6.html</loc>
