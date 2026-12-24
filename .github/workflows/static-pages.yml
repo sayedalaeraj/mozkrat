@@ -53,4 +53,14 @@ jobs:
           fi
           git commit -m "توليد صفحات الفهرسة + تحديث sitemap"
           # بنحدد الفرع بالاسم عشان يشتغل حتى لو الـcheckout جاب HEAD منفصل
-          git push origin "HEAD:$BRANCH"
+          # وبنجرّب push بعد rebase كذا مرة، عشان مايفشلش لو حد دفع كوميت في نفس اللحظة
+          for i in 1 2 3 4; do
+            if git pull --rebase origin "$BRANCH" && git push origin "HEAD:$BRANCH"; then
+              echo "تم الحفظ في المحاولة رقم $i"
+              exit 0
+            fi
+            echo "المحاولة $i فشلت، بنعيد بعد 5 ثواني"
+            sleep 5
+          done
+          echo "تعذر الحفظ بعد 4 محاولات"
+          exit 1
