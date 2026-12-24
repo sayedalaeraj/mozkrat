@@ -21,7 +21,7 @@
       var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n;
       while ((n = w.nextNode())) {
         var v = n.nodeValue || '';
-        if (!/الإصدار|Version|Sürüm/.test(v)) continue;
+        if (!/الإصدار|Version|Sürüm|\(v[0-9]/.test(v)) continue;
         var nv = fixText(v);
         if (nv !== v) n.nodeValue = nv;
       }
