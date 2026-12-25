@@ -27,7 +27,15 @@
     slot.dataset.mkAd = '1';
     var z = ZONES[slot.dataset.size || 'small'] || ZONES.small;
     slot.style.cssText = 'display:flex;justify-content:center;align-items:center;margin:14px 0;min-height:' + z.height + 'px;overflow:hidden';
-    slot.appendChild(frame(z));
+    var f = frame(z);
+    slot.appendChild(f);
+    /* لو الشبكة مرجّعتش إعلان، نخفي المكان بدل ما يبان فراغ */
+    setTimeout(function () {
+      try {
+        var d = f.contentDocument;
+        if (d && d.body && d.body.children.length === 0) { slot.style.display = 'none'; }
+      } catch (e) { }
+    }, 9000);
   }
   var pending = null;
   function scan() {
