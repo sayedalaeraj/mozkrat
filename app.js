@@ -1814,25 +1814,31 @@ function initTheme() {
 function showUpdateBar() {
   let bar = document.getElementById('updateBar');
   if (bar) return bar;
+  let seen = '';
+  try { seen = localStorage.getItem('updBarFor') || ''; } catch (e) { }
+  if (seen && seen === VERSION) return null;   /* اتحدّث خلاص: مايتكررش */
   bar = document.createElement('button');
   bar.id = 'updateBar';
   bar.type = 'button';
   bar.textContent = 'فيه تحديث جديد للتطبيق — اضغط للتحديث';
   bar.setAttribute('style', [
-    'position:fixed', 'left:50%', 'transform:translateX(-50%)',
-    'bottom:calc(env(safe-area-inset-bottom, 0px) + 78px)',
-    'z-index:9999', 'display:flex', 'align-items:center', 'justify-content:center',
-    'max-width:min(92vw,430px)', 'padding:12px 18px',
-    'border:0', 'border-radius:999px', 'cursor:pointer',
+    'position:sticky', 'top:calc(var(--safe-t, 0px) + 55px)', 'z-index:39',
+    'display:block', 'width:100%', 'margin:0',
+    'padding:12px 16px', 'border:0', 'border-bottom:2px solid #c8a34a',
+    'border-radius:0', 'cursor:pointer',
     'background:#1b7f4b', 'color:#fff',
-    'font:600 14px/1.4 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif',
-    'box-shadow:0 8px 24px rgba(0,0,0,.28)', 'direction:rtl', 'text-align:center'
+    'font:600 14px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif',
+    'direction:rtl', 'text-align:center', 'box-shadow:none'
   ].join(';'));
   bar.addEventListener('click', () => {
+    try { localStorage.setItem('updBarFor', VERSION); } catch (e) { }
     bar.textContent = 'بنحدّث…';
     try { location.reload(); } catch (e) { location.href = './'; }
   });
-  (document.body || document.documentElement).appendChild(bar);
+  /* شريط داخل الصفحة تحت الهيدر — بياخد مكانه في التدفّق فمستحيل يغطّي أي محتوى */
+  const hdr = document.querySelector('header.topbar');
+  if (hdr && hdr.parentNode) hdr.parentNode.insertBefore(bar, hdr.nextSibling);
+  else { const b = document.body || document.documentElement; b.insertBefore(bar, b.firstChild); }
   return bar;
 }
 
