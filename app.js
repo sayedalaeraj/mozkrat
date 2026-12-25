@@ -9,6 +9,18 @@ const VERSION = '1.7';
 const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const GRADE_ORDER = ['أولى ابتدائي','تانية ابتدائي','تالتة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي',
   'أولى إعدادي','تانية إعدادي','تالتة إعدادي','أولى ثانوي','تانية ثانوي','تالتة ثانوي'];
+
+/* بنية المكتبة: كل صف فيه 4 أقسام — الترم الأول، الترم الثاني، ومراجعة وامتحانات لكل ترم.
+   النماذج والتقييمات الوزارية بتتحسب «مراجعة وامتحانات»، واللي ترمه مش واضح بيروح «مراجعة عامة». */
+const EXAM_KINDS = ['نماذج امتحانات', 'تقييمات وزارية'];
+const isRev = x => !!(x && (x.rev || EXAM_KINDS.indexOf(x.k) > -1));
+const BUCKETS = [
+  ['t1', 'الترم الأول', x => !isRev(x) && x.term === 'الترم الأول'],
+  ['t2', 'الترم الثاني', x => !isRev(x) && x.term === 'الترم الثاني'],
+  ['r1', 'مراجعة وامتحانات — الترم الأول', x => isRev(x) && x.term === 'الترم الأول'],
+  ['r2', 'مراجعة وامتحانات — الترم الثاني', x => isRev(x) && x.term === 'الترم الثاني'],
+  ['rx', 'مراجعة عامة (بدون ترم)', x => !x.term],
+];
 const KIND_ORDER = ['كتب الوزارة','مذكرات وملازم','نماذج امتحانات','تقييمات وزارية','حل الكتب'];
 
 let DATA = { items: [], articles: [], videos: [], tiktok: [], tg: [], built: '' };
@@ -388,8 +400,8 @@ function renderGradesHome() {
   const counts = {};
   GROUPS.forEach(g => { if (g.g) counts[g.g] = (counts[g.g] || 0) + 1; });
   const el = $('#homeGrades');
-  el.innerHTML = GRADE_ORDER.filter(g => counts[g]).map(g =>
-    `<button class="chip grade" data-grade="${esc(g)}">${esc(g)} <span style="opacity:.6">${AR_NUM(counts[g])}</span></button>`
+  el.innerHTML = GRADE_ORDER.map(g =>
+    `<button class="chip grade" data-grade="${esc(g)}"${counts[g] ? '' : ' style="opacity:.55"'}>${esc(g)} <span style="opacity:.6">${AR_NUM(counts[g] || 0)}</span></button>`
   ).join('');
   $$('.chip', el).forEach(b => b.addEventListener('click', () => openGrade(b.dataset.grade)));
 }
@@ -622,7 +634,7 @@ function renderFilters() {
   const kinds = {};
   GROUPS.forEach(g => { if (g.k) kinds[g.k] = (kinds[g.k] || 0) + 1; });
   const order = KIND_ORDER.filter(k => kinds[k]).concat(Object.keys(kinds).filter(k => KIND_ORDER.indexOf(k) < 0));
-  const revCount = GROUPS.filter(g => g.rev).length;
+  const revCount = GROUPS.filter(g => isRev(g)).length;
   $('#kindChips').innerHTML =
     `<button class="chip${state.kind ? '' : ' on'}" data-kind="">الكل</button>` +
     (revCount ? `<button class="chip rev${state.rev ? ' on' : ''}" data-rev="1">مراجعات ${AR_NUM(revCount)}</button>` : '') +
@@ -635,27 +647,29 @@ function renderFilters() {
 
   const grades = {};
   GROUPS.forEach(g => { if (g.g) grades[g.g] = (grades[g.g] || 0) + 1; });
-  const gOrder = GRADE_ORDER.filter(g => grades[g]).concat(Object.keys(grades).filter(g => GRADE_ORDER.indexOf(g) < 0));
+  const gOrder = GRADE_ORDER.concat(Object.keys(grades).filter(g => GRADE_ORDER.indexOf(g) < 0));
+  const noGrade = GROUPS.filter(g => !g.g).length;
   $('#gradeChips').innerHTML =
     `<button class="chip grade${state.grade ? '' : ' on'}" data-grade="">كل الصفوف</button>` +
-    gOrder.map(g => `<button class="chip grade${state.grade === g ? ' on' : ''}" data-grade="${esc(g)}">${esc(g)}</button>`).join('');
+    gOrder.map(g => `<button class="chip grade${state.grade === g ? ' on' : ''}" data-grade="${esc(g)}"${grades[g] ? '' : ' style="opacity:.55"'}>${esc(g)}</button>`).join('') +
+    (noGrade ? `<button class="chip grade${state.grade === '__none' ? ' on' : ''}" data-grade="__none">من غير صف ${AR_NUM(noGrade)}</button>` : '');
   $$('.chip', $('#gradeChips')).forEach(b => b.addEventListener('click', () => {
     state.grade = b.dataset.grade; renderFilters(); renderLib();
   }));
 
   /* فلتر الترم — بيشتغل مع الصف والقسم */
-  const terms = { first: 0, second: 0, review: 0 };
+  const terms = { first: 0, second: 0, rev: 0 };
   GROUPS.forEach(g => {
-    if (g.term === 'الترم الأول') terms.first++;
+    if (isRev(g)) terms.rev++;
+    else if (g.term === 'الترم الأول') terms.first++;
     else if (g.term === 'الترم الثاني') terms.second++;
-    else terms.review++;
   });
   const tc = $('#termChips');
   if (tc) {
     const tchips = [`<button class="chip term${state.term ? '' : ' on'}" data-term="">الكل</button>`];
-    if (terms.first) tchips.push(`<button class="chip term${state.term === 'الترم الأول' ? ' on' : ''}" data-term="الترم الأول">الترم الأول ${AR_NUM(terms.first)}</button>`);
-    if (terms.second) tchips.push(`<button class="chip term${state.term === 'الترم الثاني' ? ' on' : ''}" data-term="الترم الثاني">الترم الثاني ${AR_NUM(terms.second)}</button>`);
-    if (terms.review) tchips.push(`<button class="chip term${state.term === 'review' ? ' on' : ''}" data-term="review">مراجعة ${AR_NUM(terms.review)}</button>`);
+    tchips.push(`<button class="chip term${state.term === 'الترم الأول' ? ' on' : ''}" data-term="الترم الأول">الترم الأول ${AR_NUM(terms.first)}</button>`);
+    tchips.push(`<button class="chip term${state.term === 'الترم الثاني' ? ' on' : ''}" data-term="الترم الثاني">الترم الثاني ${AR_NUM(terms.second)}</button>`);
+    if (terms.rev) tchips.push(`<button class="chip term${state.term === 'rev' ? ' on' : ''}" data-term="rev">مراجعة وامتحانات ${AR_NUM(terms.rev)}</button>`);
     tc.innerHTML = tchips.join('');
     $$('.chip', tc).forEach(b => b.addEventListener('click', () => {
       state.term = b.dataset.term; renderFilters(); renderLib();
@@ -666,10 +680,11 @@ function renderFilters() {
 function filtered() {
   const q = norm(window.MT_I18N ? window.MT_I18N.q(state.q) : state.q);
   return GROUPS.filter(g => {
-    if (state.grade && g.g !== state.grade) return false;
+    if (state.grade === '__none') { if (g.g) return false; }
+    else if (state.grade && g.g !== state.grade) return false;
     if (state.kind && g.k !== state.kind) return false;
-    if (state.term === 'review') { if (g.term) return false; }
-    else if (state.term && g.term !== state.term) return false;
+    if (state.term === 'rev') { if (!isRev(g)) return false; }
+    else if (state.term) { if (isRev(g) || g.term !== state.term) return false; }
     if (state.rev && !g.rev) return false;
     if (!q) return true;
     const hay = norm(g.t + ' ' + g.g + ' ' + g.k + ' ' + g.term + ' ' + g.files.map(f => f.lab).join(' '));
@@ -1030,18 +1045,14 @@ function openGrade(grade) {
 
 function renderGrade() {
   const g = state.grade;
-  const list = GROUPS.filter(x => x.g === g);
-  const first = list.filter(x => x.term === 'الترم الأول');
-  const second = list.filter(x => x.term === 'الترم الثاني');
-  const none = list.filter(x => !x.term);
-  const title = $('#gradeTitle'); if (title) title.textContent = g || 'الصفوف';
+  const list = GROUPS.filter(x => g === '__none' ? !x.g : x.g === g);
+  const title = $('#gradeTitle'); if (title) title.textContent = g === '__none' ? 'من غير صف' : (g || 'الصفوف');
   const cnt = $('#gradeCount'); if (cnt) cnt.textContent = AR_NUM(list.length) + ' مادة';
 
-  const tabs = [];
-  if (first.length) tabs.push(['first', 'الترم الأول', first.length]);
-  if (second.length) tabs.push(['second', 'الترم الثاني', second.length]);
-  if (none.length) tabs.push(['none', 'مراجعة', none.length]);
-  if (!state.gterm || !tabs.some(t => t[0] === state.gterm)) state.gterm = tabs.length ? tabs[0][0] : 'none';
+  const tabs = g === '__none'
+    ? [['all', 'كل العناصر', list.length]]
+    : BUCKETS.map(([k, label, f]) => [k, label, list.filter(f).length]);
+  if (!state.gterm || !tabs.some(t => t[0] === state.gterm)) state.gterm = tabs.length ? tabs[0][0] : 't1';
 
   const box = $('#gradeTerms');
   if (box) {
@@ -1053,7 +1064,11 @@ function renderGrade() {
     }));
   }
 
-  const shown = state.gterm === 'first' ? first : state.gterm === 'second' ? second : none;
+  let shown = list;
+  if (g !== '__none') {
+    const b = BUCKETS.find(x => x[0] === state.gterm);
+    if (b) shown = list.filter(b[2]);
+  }
   const gl = $('#gradeList');
   if (gl) {
     gl.innerHTML = shown.map(x => cardHTML(x, false)).join('');
