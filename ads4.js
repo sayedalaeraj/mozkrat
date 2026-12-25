@@ -16,6 +16,7 @@
     f.title = 'إعلان';
     f.setAttribute('scrolling', 'no');
     f.setAttribute('loading', 'lazy');
+    f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms');
     f.style.cssText = 'width:' + z.width + 'px;max-width:100%;height:' + z.height + 'px;border:0;display:block;background:transparent';
     f.srcdoc = doc;
     return f;
