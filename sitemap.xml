@@ -127,6 +127,18 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://app.akhbarona.dpdns.org/library/s/edadi-1-maqalat.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/s/edadi-1-mozakrat.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://app.akhbarona.dpdns.org/library/s/thanawi-1-taqyimat.html</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
@@ -169,12 +181,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://app.akhbarona.dpdns.org/library/s/edadi-1-mozakrat.html</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://app.akhbarona.dpdns.org/library/s/edadi-2-hal-kotob.html</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
@@ -199,16 +205,22 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://app.akhbarona.dpdns.org/library/s/edadi-1-maqalat.html</loc>
+    <loc>https://app.akhbarona.dpdns.org/library/s/thanawi-2-taqyimat.html</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://app.akhbarona.dpdns.org/library/s/thanawi-2-taqyimat.html</loc>
+    <loc>https://app.akhbarona.dpdns.org/library/i/mlkhs-hndsa-alsf-alawl-aleadady-altrm-alawl-pdf-2b94d2.html</loc>
     <lastmod>2026-12-25</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.7</priority>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/mzkra-ryadyat-awly-eadady-altrm-alawl-2026-2027-bc9b0d.html</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://app.akhbarona.dpdns.org/library/i/mfahym-wqwanyn-alryadyat-lawly-thanwy-alfsl-aldr-767a36.html</loc>
