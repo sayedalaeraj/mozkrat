@@ -410,7 +410,7 @@ function renderVideos() {
   const v = DATA.videos || [];
   const hv = $('#homeVideos');
   if (hv) hv.innerHTML = v.slice(0, 6).map(x => `
-    <a class="vcard" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
+    <a class="vcard" data-ytembed="${esc(x.id)}" href="https://www.youtube.com/watch?v=${esc(x.id)}" rel="noopener">
       <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
         <span class="play">${ICO.play}</span></div>
       <h3>${esc(x.t)}</h3>
@@ -418,7 +418,7 @@ function renderVideos() {
     </a>`).join('');
   const vlist = $('#vidList');
   if (vlist) vlist.innerHTML = v.map(x => `
-    <a class="card" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
+    <a class="card" data-ytembed="${esc(x.id)}" href="https://www.youtube.com/watch?v=${esc(x.id)}" rel="noopener">
       <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
         <span class="play">${ICO.play}</span></div>
       <div class="card-body">
@@ -434,7 +434,7 @@ function renderVideos() {
 
 function ttCard(x) {
   const url = TIKTOK + '/video/' + x.id;
-  return `<a class="ttcard" href="${url}" data-ttid="${esc(x.id)}" target="_blank" rel="noopener">
+  return `<a class="ttcard" href="${url}" data-ttembed="${esc(x.id)}" data-ttid="${esc(x.id)}" rel="noopener">
       <div class="ttthumb"><img loading="lazy" src="${esc(x.c)}" alt="">
         <span class="ttbadge">${ICO.tt || ''}تيك توك</span>
         <span class="ttplay"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></span></div>
@@ -561,7 +561,7 @@ function renderHomeSections() {
   const vids = DATA.videos || [];
   if (vids.length) {
     const cards = vids.slice(0, 4).map(x => `
-      <a class="card" href="https://www.youtube.com/watch?v=${esc(x.id)}" target="_blank" rel="noopener">
+      <a class="card" data-ytembed="${esc(x.id)}" href="https://www.youtube.com/watch?v=${esc(x.id)}" rel="noopener">
         <div class="vthumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(x.id)}/hqdefault.jpg" alt="">
           <span class="play">${ICO.play}</span></div>
         <div class="card-body"><p class="card-title">${esc(x.t)}</p>
@@ -867,6 +867,31 @@ function renderLib() {
   $('#libEmpty').hidden = res.length > 0;
   bindCards($('#libList'));
 }
+
+
+/* ---------- مشغّل مضمّن: يوتيوب وتيك توك جوّه التطبيق ---------- */
+function embedYT(a){
+  const id=a.getAttribute('data-ytembed');
+  if(!id) return;
+  const box=document.createElement('div');
+  box.className='embed-box yt-embed';
+  box.innerHTML='<iframe src="https://www.youtube.com/embed/'+encodeURIComponent(id)+'?autoplay=1&rel=0&playsinline=1" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen frameborder="0" referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  a.replaceWith(box);
+}
+function embedTT(a){
+  const id=a.getAttribute('data-ttembed');
+  if(!id) return;
+  const box=document.createElement('div');
+  box.className='embed-box tt-embed';
+  box.innerHTML='<iframe src="https://www.tiktok.com/embed/v2/'+encodeURIComponent(id)+'" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" allowfullscreen frameborder="0"></iframe>';
+  a.replaceWith(box);
+}
+document.addEventListener('click',function(e){
+  const y=e.target.closest('[data-ytembed]');
+  if(y){e.preventDefault();embedYT(y);return;}
+  const t=e.target.closest('[data-ttembed]');
+  if(t&&!e.target.closest('[data-share-tt]')){e.preventDefault();embedTT(t);return;}
+},true);
 
 /* ---------- sheet ---------- */
 let lastFocus = null;
