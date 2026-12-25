@@ -29,13 +29,18 @@
     slot.style.cssText = 'display:flex;justify-content:center;align-items:center;margin:14px 0;min-height:' + z.height + 'px;overflow:hidden';
     var f = frame(z);
     slot.appendChild(f);
-    /* لو الشبكة مرجّعتش إعلان، نخفي المكان بدل ما يبان فراغ */
-    setTimeout(function () {
+    /* لو الشبكة مرجّعتش إعلان، نخفي المكان بدل ما يبان فراغ (بنسيب وقت للتحميل) */
+    var tries = 0;
+    var watch = function () {
+      tries++;
       try {
         var d = f.contentDocument;
-        if (d && d.body && d.body.children.length === 0) { slot.style.display = 'none'; }
-      } catch (e) { }
-    }, 9000);
+        if (d && d.body && d.body.children.length > 0) { return; }
+        if (tries >= 4) { slot.style.display = 'none'; return; }
+      } catch (e) { if (tries >= 4) { slot.style.display = 'none'; return; } }
+      setTimeout(watch, 6000);
+    };
+    setTimeout(watch, 6000);
   }
   var pending = null;
   function scan() {
