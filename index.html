@@ -42,7 +42,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.onesignal.com" crossorigin>
 <link rel="preconnect" href="https://www.googletagmanager.com">
-<link rel="stylesheet" href="styles.css?v=70">
+<link rel="stylesheet" href="styles.css?v=71">
 <link rel="stylesheet" href="assistant.css?v=3">
 <script src="i18n.js?v=4" defer></script>
 <script type="application/ld+json">
@@ -488,9 +488,18 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
   <div id="sheetBody"></div>
 </div>
 
+<div class="inapp" id="inApp" hidden>
+  <div class="inapp-bar">
+    <button class="inapp-back" id="inAppBack" type="button" aria-label="رجوع">رجوع</button>
+    <span class="inapp-title" id="inAppTitle"></span>
+    <a class="inapp-open" id="inAppOpen" href="#" target="_blank" rel="noopener" aria-label="فتح في المتصفح">↗</a>
+  </div>
+  <div class="inapp-frame" id="inAppFrame"></div>
+</div>
+
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
-<script src="app.js?v=78" defer></script>
+<script src="app.js?v=79" defer></script>
 <script src="assistant.js?v=10" defer></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>

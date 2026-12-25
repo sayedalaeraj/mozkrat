@@ -596,6 +596,8 @@ function renderHomeSections() {
   if (blocks.length) blocks.unshift('<div class="ad-slot" data-ad="home-top" data-size="small"></div>');
   if (blocks.length > 2) blocks.splice(2, 0,
     '<div class="ad-slot" data-ad="home-mid" data-size="small"></div>');
+  if (blocks.length > 5) blocks.splice(5, 0,
+    '<div class="ad-slot" data-ad="home-mid2" data-size="small"></div>');
   blocks.push('<div class="ad-slot" data-ad="home-bottom" data-size="small"></div>');
   box.innerHTML = blocks.join('');
   if (window.initAds) { try { window.initAds(); } catch (e) { } }
@@ -802,6 +804,7 @@ function renderItem(g) {
     </div>
     ${bits.length ? `<p class="lead">${esc(bits.join(' · '))}</p>` : ''}
     ${imgsHTML}
+    <div class="ad-slot" data-ad="item-mid" data-size="small"></div>
     ${bodyParas ? `<div class="item-full">${bodyParas}</div>` : ''}
     <div class="item-cta">${cta}</div>
     <div class="ad-slot" data-ad="item-bottom" data-size="small"></div>`;
@@ -863,7 +866,12 @@ function bindCards(root) {
 function renderLib() {
   const res = filtered();
   $('#libCount').textContent = AR_NUM(res.length) + ' عنصر';
-  $('#libList').innerHTML = res.map(g => cardHTML(g, false)).join('');
+  const chunks = [];
+  res.forEach((g, i) => {
+    if (i && i % 8 === 0) chunks.push('<div class="ad-slot" data-ad="lib-inline-' + i + '" data-size="small"></div>');
+    chunks.push(cardHTML(g, false));
+  });
+  $('#libList').innerHTML = chunks.join('');
   $('#libEmpty').hidden = res.length > 0;
   bindCards($('#libList'));
 }
@@ -892,6 +900,55 @@ document.addEventListener('click',function(e){
   const t=e.target.closest('[data-ttembed]');
   if(t&&!e.target.closest('[data-share-tt]')){e.preventDefault();embedTT(t);return;}
 },true);
+
+/* ---------- عارض داخلي: أي لينك خارجي يفتح جوّه التطبيق ---------- */
+const INAPP_SKIP = /^(mailto:|tel:|sms:|whatsapp:|intent:)|(^|\/\/)(wa\.me|api\.whatsapp\.com|t\.me)/i;
+function isHttp(u){ return /^https?:\/\//i.test(String(u||'')); }
+function openInApp(url, title){
+  const box = document.getElementById('inApp');
+  if(!box){ window.open(url,'_blank','noopener'); return; }
+  const fr = document.getElementById('inAppFrame');
+  const tt = document.getElementById('inAppTitle');
+  const op = document.getElementById('inAppOpen');
+  if(tt) tt.textContent = title || 'المحتوى';
+  if(op) op.href = url;
+  if(fr){
+    fr.innerHTML = '<div class="inapp-load">جاري الفتح…</div>';
+    const f = document.createElement('iframe');
+    f.src = url;
+    f.setAttribute('allowfullscreen','');
+    f.setAttribute('referrerpolicy','no-referrer-when-downgrade');
+    f.addEventListener('load', function(){ const l = fr.querySelector('.inapp-load'); if(l) l.remove(); });
+    fr.appendChild(f);
+  }
+  const bk = document.getElementById('inAppBack');
+  if(bk) bk.onclick = closeInApp;
+  box.hidden = false;
+  document.body.classList.add('inapp-open');
+}
+document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeInApp(); });
+function closeInApp(){
+  const box = document.getElementById('inApp');
+  if(!box) return;
+  box.hidden = true;
+  const fr = document.getElementById('inAppFrame');
+  if(fr) fr.innerHTML = '';
+  document.body.classList.remove('inapp-open');
+}
+window.openInApp = openInApp;
+window.closeInApp = closeInApp;
+
+document.addEventListener('click', function(e){
+  if(e.defaultPrevented) return;
+  if(e.target.closest && e.target.closest('#inApp, [data-ext]')) return;
+  const a = e.target.closest && e.target.closest('a[href]');
+  if(!a) return;
+  const href = a.getAttribute('href') || '';
+  if(!isHttp(href)) return;
+  if(INAPP_SKIP.test(href)) return;
+  e.preventDefault();
+  openInApp(href, (a.getAttribute('aria-label') || a.textContent || '').trim().slice(0, 60));
+}, false);
 
 /* ---------- sheet ---------- */
 let lastFocus = null;
@@ -1938,12 +1995,21 @@ function mountAdSlot(slot) {
 function ensureViewAds() {
   ['lib', 'vid', 'grade', 'me'].forEach((id) => {
     const v = document.getElementById('view-' + id);
-    if (!v || v.querySelector('.ad-slot')) return;
-    const d = document.createElement('div');
-    d.className = 'ad-slot';
-    d.setAttribute('data-ad', 'view-' + id);
-    d.setAttribute('data-size', 'small');
-    v.appendChild(d);
+    if (!v) return;
+    if (!v.querySelector('.ad-slot[data-ad="view-' + id + '"]')) {
+      const d = document.createElement('div');
+      d.className = 'ad-slot';
+      d.setAttribute('data-ad', 'view-' + id);
+      d.setAttribute('data-size', 'small');
+      v.appendChild(d);
+    }
+    if (!v.querySelector('.ad-slot[data-ad="view-top-' + id + '"]')) {
+      const t = document.createElement('div');
+      t.className = 'ad-slot';
+      t.setAttribute('data-ad', 'view-top-' + id);
+      t.setAttribute('data-size', 'small');
+      v.insertBefore(t, v.firstChild);
+    }
   });
 }
 function initAds() {
