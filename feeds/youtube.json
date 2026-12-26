@@ -1,12 +1,20 @@
 {
  "version": 1,
- "generated_at": "2026-12-24T15:33:32+02:00",
+ "generated_at": "2026-12-26T15:10:13+02:00",
  "channel": {
   "handle": "@MathematicsExplanation",
   "url": "https://www.youtube.com/@mathematicsexplanation",
   "name": "السيد الأعرج"
  },
  "videos": [
+  {
+   "id": "d11xcaJCdYE",
+   "url": "https://www.youtube.com/watch?v=d11xcaJCdYE",
+   "title": "حل امتحان #الأزهر رياضيات #أولى_إعدادي ترم أول 2026/2025 | الحل الكامل  #السيد_الأعرج #مذكرة_التفوق",
+   "published_at": "2026-12-26T15:00:38+02:00",
+   "thumbnail": "https://i.ytimg.com/vi/d11xcaJCdYE/hqdefault.jpg",
+   "duration": "13:49"
+  },
   {
    "id": "xCj0fX92uCo",
    "url": "https://www.youtube.com/watch?v=xCj0fX92uCo",
@@ -118,14 +126,6 @@
    "published_at": "2026-12-08T10:00:06+02:00",
    "thumbnail": "https://i.ytimg.com/vi/rqshim2_D68/hqdefault.jpg",
    "duration": "15:18"
-  },
-  {
-   "id": "-ix5H1ND7cE",
-   "url": "https://www.youtube.com/watch?v=-ix5H1ND7cE",
-   "title": "حل تقييم الأسبوع 13 | ص 47 - 49 | كتاب التقييمات رياضيات تانية إعدادي الترم الأول 2027 #السيد_الأعرج",
-   "published_at": "2026-12-05T03:00:09+02:00",
-   "thumbnail": "https://i.ytimg.com/vi/-ix5H1ND7cE/hqdefault.jpg",
-   "duration": "15:41"
   }
  ]
 }
