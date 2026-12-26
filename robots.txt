@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://sayedalaeraj.github.io/mozkrat/sitemap.xml
+
+Sitemap: https://app.akhbarona.dpdns.org/sitemap.xml
+
