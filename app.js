@@ -2382,6 +2382,221 @@ function statsInsert(txt) {
   statsRun();
 }
 
+/* ---------- كشف الدرجات: جدول درجات بيتحفظ على الجهاز ---------- */
+const SHEET_KEY = 'mt_sheet_v1';
+let SHEET = { cols: [], rows: [] };
+
+function sheetUid(p) { return p + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6); }
+
+function sheetDefault() {
+  return {
+    cols: [{ id: 'c1', name: 'أعمال السنة' }, { id: 'c2', name: 'الامتحان' }, { id: 'c3', name: 'الواجب' }],
+    rows: [{ id: 'r1', name: '', marks: {} }]
+  };
+}
+
+function sheetLoad() {
+  try {
+    const raw = localStorage.getItem(SHEET_KEY);
+    if (raw) {
+      const d = JSON.parse(raw);
+      if (d && Array.isArray(d.cols) && Array.isArray(d.rows)) {
+        d.rows.forEach(r => { if (!r.marks || typeof r.marks !== 'object') r.marks = {}; });
+        return d;
+      }
+    }
+  } catch (e) { }
+  return sheetDefault();
+}
+
+function sheetSave() {
+  try { localStorage.setItem(SHEET_KEY, JSON.stringify(SHEET)); } catch (e) { }
+}
+
+function sheetNum(v) {
+  if (v === null || v === undefined) return null;
+  let s = String(v).trim();
+  if (!s) return null;
+  s = s.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)))
+    .replace(/[٫,]/g, '.');
+  const n = Number(s);
+  return isFinite(n) ? n : null;
+}
+
+function sheetFmt(v) { return (v === null || v === undefined || !isFinite(v)) ? '—' : String(Math.round(v * 100) / 100); }
+
+function sheetTotals(r) {
+  let sum = 0, cnt = 0;
+  for (const c of SHEET.cols) {
+    const v = sheetNum(r.marks[c.id]);
+    if (v !== null) { sum += v; cnt++; }
+  }
+  return { sum: sum, cnt: cnt, avg: cnt ? sum / cnt : null };
+}
+
+function sheetClassAvg() {
+  const sums = SHEET.rows.map(sheetTotals).filter(t => t.cnt > 0).map(t => t.sum);
+  if (!sums.length) return null;
+  return sums.reduce((a, b) => a + b, 0) / sums.length;
+}
+
+function sheetRowHTML(r, i) {
+  const t = sheetTotals(r);
+  return '<tr data-row="' + r.id + '">' +
+    '<td class="name"><span class="rnum">' + (i + 1) + '</span>' +
+    '<input class="rname" data-row="' + r.id + '" value="' + esc(r.name || '') + '" placeholder="اسم الطالب" aria-label="اسم الطالب">' +
+    '<button class="rowx" type="button" data-row="' + r.id + '" aria-label="حذف الطالب">×</button></td>' +
+    SHEET.cols.map(c => '<td class="mk"><input inputmode="decimal" data-row="' + r.id + '" data-col="' + c.id + '" value="' + esc(r.marks[c.id] == null ? '' : r.marks[c.id]) + '" aria-label="العلامة"></td>').join('') +
+    '<td class="tot">' + (t.cnt ? sheetFmt(t.sum) : '—') + '</td>' +
+    '<td class="avg">' + (t.avg !== null ? sheetFmt(t.avg) : '—') + '</td>' +
+    '</tr>';
+}
+
+function sheetSumLine() {
+  const ca = sheetClassAvg();
+  return 'عدد الطلاب: ' + SHEET.rows.length + (ca !== null ? ' · متوسط الفصل: ' + sheetFmt(ca) : '');
+}
+
+function sheetRender() {
+  const head = $('#gsHead'), body = $('#gsBody'), foot = $('#gsFoot');
+  if (!head || !body || !foot) return;
+  head.innerHTML = '<tr><th class="name">اسم الطالب</th>' +
+    SHEET.cols.map(c => '<th><input class="colname" data-col="' + c.id + '" value="' + esc(c.name || '') + '" aria-label="اسم التقييم"><button class="colx" type="button" data-col="' + c.id + '" aria-label="حذف العمود">×</button></th>').join('') +
+    '<th class="sum">مجموع</th><th class="avg">متوسط</th></tr>';
+  body.innerHTML = SHEET.rows.length
+    ? SHEET.rows.map(sheetRowHTML).join('')
+    : '<tr><td class="name" colspan="' + (SHEET.cols.length + 3) + '">مفيش طلاب — اضغط «+ طالب»</td></tr>';
+  foot.innerHTML = '<tr><td class="name">متوسط الفصل</td>' +
+    SHEET.cols.map(() => '<td></td>').join('') +
+    '<td class="tot">' + sheetFmt(sheetClassAvg()) + '</td><td class="avg"></td></tr>';
+  const sumEl = $('#sheetSum');
+  if (sumEl) sumEl.textContent = sheetSumLine();
+}
+
+function sheetRefresh() {
+  SHEET.rows.forEach(r => {
+    const tr = document.querySelector('#gsBody tr[data-row="' + r.id + '"]');
+    if (!tr) return;
+    const t = sheetTotals(r);
+    const tot = tr.querySelector('.tot'), avg = tr.querySelector('.avg');
+    if (tot) tot.textContent = t.cnt ? sheetFmt(t.sum) : '—';
+    if (avg) avg.textContent = t.avg !== null ? sheetFmt(t.avg) : '—';
+  });
+  const foot = $('#gsFoot .tot');
+  if (foot) foot.textContent = sheetFmt(sheetClassAvg());
+  const sumEl = $('#sheetSum');
+  if (sumEl) sumEl.textContent = sheetSumLine();
+}
+
+function sheetCopy() {
+  const lines = [];
+  lines.push(['م', 'اسم الطالب'].concat(SHEET.cols.map(c => c.name || 'تقييم')).concat(['المجموع', 'المتوسط']).join('\t'));
+  SHEET.rows.forEach((r, i) => {
+    const t = sheetTotals(r);
+    lines.push([String(i + 1), r.name || '']
+      .concat(SHEET.cols.map(c => (r.marks[c.id] == null ? '' : String(r.marks[c.id]))))
+      .concat([t.cnt ? sheetFmt(t.sum) : '', t.avg !== null ? sheetFmt(t.avg) : '']).join('\t'));
+  });
+  lines.push(['', 'متوسط الفصل'].concat(SHEET.cols.map(() => '')).concat([sheetFmt(sheetClassAvg()), '']).join('\t'));
+  lines.push('عدد الطلاب: ' + SHEET.rows.length);
+  const txt = lines.join('\n');
+  try {
+    copyText(txt).then(ok => toast(ok ? 'اتنسخ الكشف' : 'مقدرتش أنسخ')).catch(() => toast('مقدرتش أنسخ'));
+  } catch (e) { toast('مقدرتش أنسخ'); }
+}
+
+function initSheet() {
+  SHEET = sheetLoad();
+  sheetRender();
+  const t = $('#gsheet');
+  if (t) {
+    t.addEventListener('input', e => {
+      const el = e.target;
+      if (el.classList.contains('rname')) {
+        const r = SHEET.rows.find(x => x.id === el.dataset.row);
+        if (!r) return;
+        r.name = el.value; sheetSave(); return;
+      }
+      if (el.classList.contains('colname')) {
+        const c = SHEET.cols.find(x => x.id === el.dataset.col);
+        if (!c) return;
+        c.name = el.value; sheetSave(); return;
+      }
+      if (el.dataset.row && el.dataset.col) {
+        const r = SHEET.rows.find(x => x.id === el.dataset.row);
+        if (!r) return;
+        r.marks[el.dataset.col] = el.value;
+        sheetSave();
+        sheetRefresh();
+      }
+    });
+    t.addEventListener('click', e => {
+      const cx = e.target.closest('.colx');
+      if (cx) {
+        const id = cx.dataset.col;
+        const hasData = SHEET.rows.some(r => r.marks[id] != null && String(r.marks[id]).trim() !== '');
+        if (hasData && !window.confirm('تحذف العمود ده وكل علاماته؟')) return;
+        SHEET.cols = SHEET.cols.filter(c => c.id !== id);
+        SHEET.rows.forEach(r => { delete r.marks[id]; });
+        sheetSave(); sheetRender(); return;
+      }
+      const rx = e.target.closest('.rowx');
+      if (rx) {
+        const row = SHEET.rows.find(r => r.id === rx.dataset.row);
+        const hasData = row && (String(row.name || '').trim() !== '' || Object.keys(row.marks || {}).some(k => String(row.marks[k] == null ? '' : row.marks[k]).trim() !== ''));
+        if (hasData && !window.confirm('تحذف الطالب ده من الكشف؟')) return;
+        SHEET.rows = SHEET.rows.filter(r => r.id !== rx.dataset.row);
+        sheetSave(); sheetRender();
+      }
+    });
+  }
+  const addRow = $('#sheetAddRow');
+  if (addRow) addRow.addEventListener('click', () => {
+    SHEET.rows.push({ id: sheetUid('r'), name: '', marks: {} });
+    sheetSave(); sheetRender();
+    const sc = document.querySelector('.sheet-scroll');
+    if (sc) sc.scrollTop = sc.scrollHeight;
+  });
+  const addCol = $('#sheetAddCol');
+  if (addCol) addCol.addEventListener('click', () => {
+    SHEET.cols.push({ id: sheetUid('c'), name: 'تقييم ' + (SHEET.cols.length + 1) });
+    sheetSave(); sheetRender();
+    const sc = document.querySelector('.sheet-scroll');
+    if (sc) sc.scrollLeft = sc.scrollWidth;
+  });
+  const sortBtn = $('#sheetSort');
+  if (sortBtn) sortBtn.addEventListener('click', () => {
+    SHEET.rows.sort((a, b) => {
+      const ta = sheetTotals(a), tb = sheetTotals(b);
+      const sa = ta.cnt ? ta.sum : -Infinity, sb = tb.cnt ? tb.sum : -Infinity;
+      return sb - sa;
+    });
+    sheetSave(); sheetRender(); toast('اترتب حسب المجموع');
+  });
+  const copyBtn = $('#sheetCopy');
+  if (copyBtn) copyBtn.addEventListener('click', sheetCopy);
+  const clearBtn = $('#sheetClear');
+  if (clearBtn) {
+    let armed = false, tmr = 0;
+    clearBtn.addEventListener('click', () => {
+      if (!armed) {
+        armed = true;
+        clearBtn.textContent = 'متأكد؟ اضغط تاني';
+        clearTimeout(tmr);
+        tmr = setTimeout(() => { armed = false; clearBtn.textContent = 'مسح الكل'; }, 4000);
+        return;
+      }
+      clearTimeout(tmr);
+      armed = false;
+      clearBtn.textContent = 'مسح الكل';
+      SHEET = sheetDefault();
+      sheetSave(); sheetRender();
+      toast('اتمسح الكشف');
+    });
+  }
+}
+
 function initTools() {
   const sw = $('#toolsSwitch');
   if (sw) {
@@ -2390,10 +2605,12 @@ function initTools() {
       if (!b) return;
       $$('#toolsSwitch button[data-tool]').forEach(x => x.classList.toggle('on', x === b));
       const t = b.dataset.tool;
-      const c = $('#tool-calc'), st = $('#tool-stats');
+      const c = $('#tool-calc'), st = $('#tool-stats'), sh = $('#tool-sheet');
       if (c) c.hidden = t !== 'calc';
       if (st) st.hidden = t !== 'stats';
+      if (sh) sh.hidden = t !== 'sheet';
       if (t === 'stats') statsRun();
+      if (t === 'sheet') sheetRender();
     });
   }
   ['#calcSci', '#calcKeys'].forEach(sel => {
@@ -2415,6 +2632,7 @@ function initTools() {
   if (sc) sc.addEventListener('click', () => { statsRun(); if (si) si.blur(); });
   const scl = $('#statsClear');
   if (scl) scl.addEventListener('click', () => { if (si) { si.value = ''; si.focus(); } statsRun(); });
+  try { initSheet(); } catch (e) { console.warn('sheet failed:', e && e.message); }
   calcRender();
 }
 window.initTools = initTools;

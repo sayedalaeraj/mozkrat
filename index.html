@@ -42,7 +42,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.onesignal.com" crossorigin>
 <link rel="preconnect" href="https://www.googletagmanager.com">
-<link rel="stylesheet" href="styles.css?v=73">
+<link rel="stylesheet" href="styles.css?v=74">
 <link rel="stylesheet" href="assistant.css?v=3">
 <script src="i18n.js?v=4" defer></script>
 <script type="application/ld+json">
@@ -325,6 +325,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
     <div class="tools-switch" id="toolsSwitch" role="tablist">
       <button class="on" data-tool="calc" type="button" role="tab">آلة حاسبة</button>
       <button data-tool="stats" type="button" role="tab">المتوسط والوسيط والمنوال</button>
+      <button data-tool="sheet" type="button" role="tab">كشف الدرجات</button>
     </div>
 
     <div class="tool-pane" id="tool-calc">
@@ -390,15 +391,36 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
         </div>
         <div class="stats-out" id="statsOut" hidden>
           <div class="stats-row"><span>المتوسط</span><strong id="stMean">—</strong></div>
+          <div class="stats-row"><span>عدد القيم</span><strong id="stCount">—</strong></div>
           <div class="stats-row"><span>الوسيط</span><strong id="stMedian">—</strong></div>
           <div class="stats-row stacked"><span>المنوال</span><strong id="stMode">—</strong><small class="stats-sub" id="stModeNote"></small></div>
           <div class="stats-row"><span>الانحراف المعياري — عينة (s)</span><strong id="stSdSample">—</strong></div>
           <div class="stats-row"><span>الانحراف المعياري — مجتمع (σ)</span><strong id="stSdPop">—</strong></div>
           <div class="stats-row"><span>المجموع</span><strong id="stSum">—</strong></div>
-          <div class="stats-row"><span>عدد القيم</span><strong id="stCount">—</strong></div>
         </div>
         <p class="stats-err" id="statsErr" hidden></p>
         <p class="stats-note">الانحراف المعياري للعينة (s) بيقسم على (ن − 1) — استخدمه لو الدرجات دي عينة من فصل. الانحراف المعياري للمجتمع (σ) بيقسم على ن — استخدمه لو دي كل الدرجات. الحساب كله بيتم على الجهاز من غير إنترنت.</p>
+      </div>
+    </div>
+
+    <div class="tool-pane" id="tool-sheet" hidden>
+      <div class="tool-card">
+        <div class="sheet-tools">
+          <button class="btn btn-dark" id="sheetAddRow" type="button">+ طالب</button>
+          <button class="btn btn-light" id="sheetAddCol" type="button">+ عمود</button>
+          <button class="btn btn-light" id="sheetSort" type="button">ترتيب حسب المجموع</button>
+          <button class="btn btn-light" id="sheetCopy" type="button">نسخ الكشف</button>
+          <button class="btn btn-light" id="sheetClear" type="button">مسح الكل</button>
+        </div>
+        <div class="sheet-scroll">
+          <table class="gsheet" id="gsheet">
+            <thead id="gsHead"></thead>
+            <tbody id="gsBody"></tbody>
+            <tfoot id="gsFoot"></tfoot>
+          </table>
+        </div>
+        <p class="sheet-sum" id="sheetSum"></p>
+        <p class="sheet-note">الكشف بيتحفظ تلقائي على جهازك — البيانات بتفضل موجودة بعد ما تقفل التطبيق، وكل الحساب بدون إنترنت.</p>
       </div>
     </div>
   </section>
@@ -596,7 +618,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
 
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
-<script src="app.js?v=84" defer></script>
+<script src="app.js?v=86" defer></script>
 <script src="ads4.js?v=5" defer></script>
 <script src="assistant.js?v=10" defer></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
