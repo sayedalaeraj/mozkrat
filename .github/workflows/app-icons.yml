@@ -1,0 +1,23 @@
+name: ايقونات التطبيق
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  icons:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: fetch icons from pages.dev
+        run: |
+          for f in icon-192.png icon-512.png maskable-512.png apple-touch-icon.png favicon.ico; do
+            curl -sSL "https://mozkrat.pages.dev/$f" -o "$f"
+          done
+          ls -la icon-192.png icon-512.png maskable-512.png apple-touch-icon.png favicon.ico
+      - name: commit
+        run: |
+          git config user.name mozkrat-bot
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "ايقونة التطبيق الجديدة (PWA)" || echo nothing-to-commit
+          git push
