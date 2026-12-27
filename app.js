@@ -2382,6 +2382,7 @@ function statsRun() {
 
   const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
   set('stCount', String(n));
+  set('stSum', statsFmt(sum));
   set('stTotal', statsFmt(sum));
   set('stMean', statsFmt(mean));
   set('stMedian', statsFmt(median));
