@@ -2469,7 +2469,7 @@ function sheetRowHTML(r, i) {
     '<td class="name"><span class="rnum">' + (i + 1) + '</span>' +
     '<input class="rname" data-row="' + r.id + '" value="' + esc(r.name || '') + '" placeholder="اسم الطالب" aria-label="اسم الطالب">' +
     '<button class="rowx" type="button" data-row="' + r.id + '" aria-label="حذف الطالب">×</button></td>' +
-    SHEET.cols.map(c => '<td class="mk"><input inputmode="decimal" data-row="' + r.id + '" data-col="' + c.id + '" value="' + esc(r.marks[c.id] == null ? '' : r.marks[c.id]) + '" aria-label="العلامة"></td>').join('') +
+    SHEET.cols.map(c => '<td class="mk" data-label="' + esc(c.name || 'تقييم') + '"><input inputmode="decimal" data-row="' + r.id + '" data-col="' + c.id + '" value="' + esc(r.marks[c.id] == null ? '' : r.marks[c.id]) + '" aria-label="' + esc(c.name || 'العلامة') + '"></td>').join('') +
     '<td class="tot">' + (t.cnt ? sheetFmt(t.sum) : '—') + '</td>' +
     '<td class="avg">' + (t.avg !== null ? sheetFmt(t.avg) : '—') + '</td>' +
     '</tr>';
