@@ -5,7 +5,7 @@
   "lang": "ar",
   "dir": "rtl",
   "id": "/",
-  "start_url": "https://app.akhbarona.dpdns.org/",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
@@ -37,7 +37,7 @@
   "shortcuts": [
     {
       "name": "المكتبة",
-      "url": "https://app.akhbarona.dpdns.org/?tab=lib",
+      "url": "/?tab=lib",
       "icons": [
         {
           "src": "icon-192.png",
@@ -47,7 +47,7 @@
     },
     {
       "name": "الفيديوهات",
-      "url": "https://app.akhbarona.dpdns.org/?tab=vid",
+      "url": "/?tab=vid",
       "icons": [
         {
           "src": "icon-192.png",
