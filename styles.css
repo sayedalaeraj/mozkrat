@@ -61,6 +61,7 @@ main{max-width:720px;margin:0 auto;padding:0 0 8px}
   background:linear-gradient(160deg,#0b3d2e 0%,#0f5138 55%,#12643f 100%);
   color:#fff;padding:22px 18px 18px;box-shadow:0 14px 34px -22px rgba(11,61,46,.9);
 }
+.hero{background-image:url("hero-poster.svg");background-size:contain;background-position:center;background-repeat:no-repeat}
 .hero-glow{position:absolute;inset:auto -40px -80px auto;width:220px;height:220px;border-radius:50%;
   background:radial-gradient(circle,rgba(201,162,39,.45),transparent 68%);filter:blur(6px)}
 .hero::after{content:"";position:absolute;inset:0;background:
