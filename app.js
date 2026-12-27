@@ -2362,6 +2362,7 @@ function statsRun() {
   const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
   set('stCount', String(n));
   set('stSum', statsFmt(sum));
+  set('stTotal', statsFmt(sum));
   set('stMean', statsFmt(mean));
   set('stMedian', statsFmt(median));
   set('stMode', modeVal);
@@ -2462,8 +2463,8 @@ function sheetClassSum() {
 function sheetSumLine() {
   const ca = sheetClassAvg(), cs = sheetClassSum();
   return 'عدد الطلاب: ' + SHEET.rows.length +
-    (cs !== null ? ' · مجموع الفصل: ' + sheetFmt(cs) : '') +
-    (ca !== null ? ' · متوسط الفصل: ' + sheetFmt(ca) : '');
+    (ca !== null ? ' · متوسط الفصل: ' + sheetFmt(ca) : '') +
+    (cs !== null ? ' · <strong>المجموع الكلي: ' + sheetFmt(cs) + '</strong>' : '');
 }
 
 function sheetRender() {
@@ -2479,7 +2480,7 @@ function sheetRender() {
     SHEET.cols.map(() => '<td></td>').join('') +
     '<td class="tot">' + sheetFmt(sheetClassAvg()) + '</td><td class="avg"></td></tr>';
   const sumEl = $('#sheetSum');
-  if (sumEl) sumEl.textContent = sheetSumLine();
+  if (sumEl) sumEl.innerHTML = sheetSumLine();
 }
 
 function sheetRefresh() {
@@ -2494,7 +2495,7 @@ function sheetRefresh() {
   const foot = $('#gsFoot .tot');
   if (foot) foot.textContent = sheetFmt(sheetClassAvg());
   const sumEl = $('#sheetSum');
-  if (sumEl) sumEl.textContent = sheetSumLine();
+  if (sumEl) sumEl.innerHTML = sheetSumLine();
 }
 
 function sheetCopy() {
@@ -2507,7 +2508,7 @@ function sheetCopy() {
       .concat([t.cnt ? sheetFmt(t.sum) : '', t.avg !== null ? sheetFmt(t.avg) : '']).join('\t'));
   });
   lines.push(['', 'متوسط الفصل'].concat(SHEET.cols.map(() => '')).concat([sheetFmt(sheetClassAvg()), '']).join('\t'));
-  lines.push('عدد الطلاب: ' + SHEET.rows.length + ' · مجموع الفصل: ' + sheetFmt(sheetClassSum()));
+  lines.push('عدد الطلاب: ' + SHEET.rows.length + ' · المجموع الكلي: ' + sheetFmt(sheetClassSum()));
   const txt = lines.join('\n');
   try {
     copyText(txt).then(ok => toast(ok ? 'اتنسخ الكشف' : 'مقدرتش أنسخ')).catch(() => toast('مقدرتش أنسخ'));

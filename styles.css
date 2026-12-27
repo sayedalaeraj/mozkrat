@@ -555,7 +555,11 @@ body.inapp-open{overflow:hidden}
 .gsheet .avg{font-weight:700;color:var(--ink-2)}
 .gsheet .rnum{display:inline-block;min-width:15px;font-size:10.5px;color:var(--muted);font-weight:700;margin-inline-end:2px}
 .gsheet .colx,.gsheet .rowx{border:0;background:transparent;color:#b23;font-size:13px;font-weight:800;padding:0 3px;line-height:1}
-.sheet-sum{margin:10px 0 0;font-size:12.5px;font-weight:700;color:var(--brand)}
+.stats-row.big strong{font-size:21px;color:var(--brand)}
+.stats-row.big span{font-weight:800;color:var(--ink)}
+.sheet-sum{margin:10px 0 0;font-size:12.5px;font-weight:700;color:var(--ink-2);line-height:2.1}
+.sheet-sum strong{display:inline-block;font-size:15px;font-weight:800;color:#3f2f00;background:var(--gold-soft);border:1px solid rgba(224,187,70,.55);border-radius:10px;padding:3px 10px}
+[data-theme="dark"] .sheet-sum strong{color:var(--gold)}
 .sheet-note{margin:6px 0 0;font-size:11px;color:var(--muted);line-height:1.8}
 [data-theme="dark"] .sheet-tools .btn{background:#1c2a23;border-color:var(--line);color:var(--ink)}
 [data-theme="dark"] .sheet-tools .btn-dark{background:var(--brand-2);color:#fff;border-color:var(--brand-2)}
