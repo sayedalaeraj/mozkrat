@@ -8,8 +8,8 @@
       الكاش بيتستخدم بس لو مفيش إنترنت.
    4) الأصول الثابتة (صور/خطوط/CSS/JS) هي الوحيدة اللي cache-first.
 */
-const SW_VERSION = '3.21';
-const CACHE = 'mozkrat-v3.45';
+const SW_VERSION = '3.22';
+const CACHE = 'mozkrat-v3.46';
 const SHELL = [
   './',
   'index.html',
