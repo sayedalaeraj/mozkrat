@@ -42,7 +42,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://cdn.onesignal.com" crossorigin>
 <link rel="preconnect" href="https://www.googletagmanager.com">
-<link rel="stylesheet" href="styles.css?v=71">
+<link rel="stylesheet" href="styles.css?v=72">
 <link rel="stylesheet" href="assistant.css?v=3">
 <script src="i18n.js?v=4" defer></script>
 <script type="application/ld+json">
@@ -318,6 +318,70 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
     <div id="itemBody"></div>
   </section>
 
+  <!-- ================= أدوات ================= -->
+  <section class="view" id="view-tools">
+    <div class="lib-head"><h1>أدوات</h1><span class="count">تشتغل بدون إنترنت</span></div>
+
+    <div class="tools-switch" id="toolsSwitch" role="tablist">
+      <button class="on" data-tool="calc" type="button" role="tab">آلة حاسبة</button>
+      <button data-tool="stats" type="button" role="tab">المتوسط والوسيط والمنوال</button>
+    </div>
+
+    <div class="tool-pane" id="tool-calc">
+      <div class="tool-card">
+        <div class="calc-display">
+          <div class="calc-expr" id="calcExpr" aria-hidden="true">&nbsp;</div>
+          <div class="calc-res" id="calcRes" aria-live="polite">0</div>
+        </div>
+        <div class="calc-grid" id="calcKeys">
+          <button class="fn" data-k="C" type="button">C</button>
+          <button class="fn" data-k="DEL" type="button" aria-label="مسح آخر خانة">⌫</button>
+          <button class="fn" data-k="(" type="button">(</button>
+          <button class="op" data-k=")" type="button">)</button>
+          <button data-k="7" type="button">7</button>
+          <button data-k="8" type="button">8</button>
+          <button data-k="9" type="button">9</button>
+          <button class="op" data-k="÷" type="button">÷</button>
+          <button data-k="4" type="button">4</button>
+          <button data-k="5" type="button">5</button>
+          <button data-k="6" type="button">6</button>
+          <button class="op" data-k="×" type="button">×</button>
+          <button data-k="1" type="button">1</button>
+          <button data-k="2" type="button">2</button>
+          <button data-k="3" type="button">3</button>
+          <button class="op" data-k="−" type="button">−</button>
+          <button class="fn" data-k="NEG" type="button" aria-label="تغيير الإشارة">±</button>
+          <button data-k="0" type="button">0</button>
+          <button data-k="." type="button">.</button>
+          <button class="op" data-k="+" type="button">+</button>
+          <button class="fn" data-k="%" type="button" aria-label="في المية">%</button>
+          <button class="eq" data-k="=" type="button">=</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-pane" id="tool-stats" hidden>
+      <div class="tool-card">
+        <label class="stats-label" for="statsInput">اكتب الدرجات أو الأرقام — بينهم فاصلة أو مسافة أو سطر جديد</label>
+        <textarea id="statsInput" rows="3" dir="auto" inputmode="decimal" placeholder="مثال: 10، 8، 9، 7.5، 10"></textarea>
+        <div class="stats-actions">
+          <button class="btn btn-dark" id="statsCalc" type="button">احسب</button>
+          <button class="btn btn-light" id="statsClear" type="button">مسح</button>
+        </div>
+        <div class="stats-out" id="statsOut" hidden>
+          <div class="stats-row"><span>عدد القيم</span><strong id="stCount">—</strong></div>
+          <div class="stats-row"><span>المتوسط</span><strong id="stMean">—</strong></div>
+          <div class="stats-row"><span>الوسيط</span><strong id="stMedian">—</strong></div>
+          <div class="stats-row stacked"><span>المنوال</span><strong id="stMode">—</strong><small class="stats-sub" id="stModeNote"></small></div>
+          <div class="stats-row"><span>الانحراف المعياري — عينة (s)</span><strong id="stSdSample">—</strong></div>
+          <div class="stats-row"><span>الانحراف المعياري — مجتمع (σ)</span><strong id="stSdPop">—</strong></div>
+        </div>
+        <p class="stats-err" id="statsErr" hidden></p>
+        <p class="stats-note">الانحراف المعياري للعينة (s) بيقسم على (ن − 1) — استخدمه لو الدرجات دي عينة من فصل. الانحراف المعياري للمجتمع (σ) بيقسم على ن — استخدمه لو دي كل الدرجات. الحساب كله بيتم على الجهاز من غير إنترنت.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="view" id="view-me">
     <div class="about-card">
       <div class="hero-avatar small" id="heroAvatar2">
@@ -453,6 +517,10 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.5 5 2.5-5 2.5Z"/></svg>
     <span>الفيديوهات</span>
   </button>
+  <button class="tab" data-tab="tools">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="3"/><path d="M8 6.5h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></svg>
+    <span>أدوات</span>
+  </button>
   <button class="tab" data-tab="me">
     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-3.7 3.9-6 7.5-6s6.7 2.3 7.5 6"/></svg>
     <span>تواصل</span>
@@ -507,7 +575,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
 
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
-<script src="app.js?v=80" defer></script>
+<script src="app.js?v=81" defer></script>
 <script src="ads4.js?v=5" defer></script>
 <script src="assistant.js?v=10" defer></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>

@@ -2035,8 +2035,290 @@ function initAds() {
 }
 window.initAds = initAds;
 
+/* ================= أدوات: آلة حاسبة + متوسط/وسيط/منوال/انحراف معياري =================
+   كل الحساب بيتم محلي جوه التطبيق — مفيش أي طلب على الإنترنت. */
+const CALC = { e: '', last: '', done: false, bad: false };
+
+function calcClean(s) {
+  return String(s == null ? '' : s)
+    .replace(/×/g, '*').replace(/÷/g, '/').replace(/[−–—]/g, '-').replace(/٫/g, '.')
+    .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
+    .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+}
+
+function calcEval(expr) {
+  const t = calcClean(expr);
+  const toks = [];
+  let i = 0;
+  const isNum = ch => (ch >= '0' && ch <= '9') || ch === '.';
+  while (i < t.length) {
+    const ch = t[i];
+    if (ch === ' ') { i++; continue; }
+    if (isNum(ch)) {
+      let j = i;
+      while (j < t.length && isNum(t[j])) j++;
+      const num = parseFloat(t.slice(i, j));
+      if (!isFinite(num)) throw new Error('رقم غير صحيح');
+      const prev = toks[toks.length - 1];
+      if (prev && (prev.n !== undefined || prev.o === ')')) toks.push({ o: '*' });   /* 2(3+1) */
+      toks.push({ n: num });
+      i = j; continue;
+    }
+    if ('+-*/^()'.indexOf(ch) > -1) {
+      const prev = toks[toks.length - 1];
+      const atStart = !prev || prev.o === '(' || (prev.o && prev.o !== ')');
+      if (atStart && (ch === '-' || ch === '+')) {
+        if (ch === '-') toks.push({ o: 'u' });
+        i++; continue;
+      }
+      if (ch === '(' && prev && (prev.n !== undefined || prev.o === ')')) toks.push({ o: '*' });
+      toks.push({ o: ch });
+      i++; continue;
+    }
+    throw new Error('رمز غير مفهوم');
+  }
+  if (!toks.length) throw new Error('التعبير فاضي');
+  const prec = { u: 4, '^': 3, '*': 2, '/': 2, '+': 1, '-': 1 };
+  const right = { '^': 1, u: 1 };
+  const out = [], ops = [];
+  for (const tk of toks) {
+    if (tk.n !== undefined) { out.push(tk); continue; }
+    const o = tk.o;
+    if (o === '(') { ops.push(o); continue; }
+    if (o === ')') {
+      while (ops.length && ops[ops.length - 1] !== '(') out.push({ o: ops.pop() });
+      if (!ops.length) throw new Error('قوس مش مغلق');
+      ops.pop(); continue;
+    }
+    while (ops.length) {
+      const top = ops[ops.length - 1];
+      if (top === '(') break;
+      const p1 = prec[o], p2 = prec[top];
+      if (p2 > p1 || (p2 === p1 && !right[o])) out.push({ o: ops.pop() });
+      else break;
+    }
+    ops.push(o);
+  }
+  while (ops.length) { const o = ops.pop(); if (o === '(') throw new Error('قوس مش مغلق'); out.push({ o }); }
+
+  const st = [];
+  for (const tk of out) {
+    if (tk.n !== undefined) { st.push(tk.n); continue; }
+    if (tk.o === 'u') { if (!st.length) throw new Error('ناقص رقم'); st.push(-st.pop()); continue; }
+    if (st.length < 2) throw new Error('التعبير ناقص');
+    const b = st.pop(), a = st.pop();
+    let v;
+    if (tk.o === '+') v = a + b;
+    else if (tk.o === '-') v = a - b;
+    else if (tk.o === '*') v = a * b;
+    else if (tk.o === '/') { if (b === 0) throw new Error('القسمة على صفر'); v = a / b; }
+    else if (tk.o === '^') v = Math.pow(a, b);
+    else throw new Error('رمز غير مفهوم');
+    st.push(v);
+  }
+  if (st.length !== 1) throw new Error('التعبير ناقص');
+  const r = st[0];
+  if (!isFinite(r)) throw new Error('الناتج مش معرّف');
+  return r;
+}
+
+function calcFmt(v) {
+  if (!isFinite(v)) return 'خطأ';
+  const a = Math.abs(v);
+  if (a !== 0 && (a >= 1e12 || a < 1e-6)) return v.toExponential(6).replace(/\.?0+e/, 'e');
+  return String(Math.round(v * 1e10) / 1e10);
+}
+
+function calcRender() {
+  const ex = $('#calcExpr'), rs = $('#calcRes');
+  if (!ex || !rs) return;
+  if (CALC.done) {
+    ex.textContent = (CALC.last ? CALC.last + ' =' : ' ');
+    rs.textContent = CALC.e || '0';
+    return;
+  }
+  ex.textContent = CALC.e || '\u00a0';
+  if (CALC.bad) { rs.textContent = 'خطأ'; return; }
+  if (!CALC.e) { rs.textContent = '0'; return; }
+  try { rs.textContent = calcFmt(calcEval(CALC.e)); } catch (err) { rs.textContent = '…'; }
+}
+
+function calcPress(k) {
+  if (!k) return;
+  if (k === 'C') { CALC.e = ''; CALC.last = ''; CALC.done = false; CALC.bad = false; calcRender(); return; }
+  if (k === 'DEL') {
+    CALC.bad = false;
+    if (CALC.done) { CALC.e = ''; CALC.last = ''; CALC.done = false; }
+    else if (/\/100$/.test(CALC.e)) CALC.e = CALC.e.slice(0, -4);
+    else CALC.e = CALC.e.slice(0, -1);
+    calcRender(); return;
+  }
+  if (k === '=') {
+    if (!CALC.e) return;
+    try {
+      const v = calcEval(CALC.e);
+      CALC.last = CALC.e;
+      CALC.e = calcFmt(v);
+      CALC.done = true;
+      CALC.bad = false;
+    } catch (err) { CALC.bad = true; }
+    calcRender(); return;
+  }
+
+  CALC.bad = false;
+  if (CALC.done) {
+    if (/[0-9.]/.test(k)) { CALC.e = ''; CALC.last = ''; }
+    CALC.done = false;
+  }
+  const s = CALC.e;
+
+  if (k === 'NEG') {
+    const w = s.match(/\(-(\d*\.?\d+)\)$/);
+    if (w) { CALC.e = s.slice(0, s.length - w[0].length) + w[1]; calcRender(); return; }
+    const m = s.match(/(\d*\.?\d+)$/);
+    if (!m) return;
+    CALC.e = s.slice(0, s.length - m[1].length) + '(-' + m[1] + ')';
+    calcRender(); return;
+  }
+  if (k === '%') {
+    if (!/[0-9)]$/.test(s)) return;
+    CALC.e = s + '/100';
+    calcRender(); return;
+  }
+  if (k === '(' || k === ')') {
+    if (k === ')') {
+      const open = (s.match(/\(/g) || []).length;
+      const close = (s.match(/\)/g) || []).length;
+      if (close >= open) return;
+      if (!s || /[+\-*/^(−×÷]$/.test(s)) return;
+    }
+    CALC.e = s + k; calcRender(); return;
+  }
+  if (/^[0-9]$/.test(k)) { CALC.e = s + k; calcRender(); return; }
+  if (k === '.') {
+    const m = s.match(/(\d*\.?\d*)$/);
+    const seg = m ? m[1] : '';
+    if (seg.indexOf('.') > -1) return;
+    CALC.e = s + (seg === '' ? '0.' : '.');
+    calcRender(); return;
+  }
+  if ('+−×÷^'.indexOf(k) > -1) {
+    if (!s) { if (k === '−') CALC.e = '−'; calcRender(); return; }
+    const lastCh = s.slice(-1);
+    if (/[+\-*/^−×÷]$/.test(lastCh)) {
+      if (k === '−') CALC.e = s + '−';
+      else CALC.e = s.slice(0, -1) + k;
+      calcRender(); return;
+    }
+    CALC.e = s + k; calcRender(); return;
+  }
+}
+
+/* ---------- إحصاء: المتوسط والوسيط والمنوال والانحراف المعياري ---------- */
+function statsNums(text) {
+  const t = calcClean(text).replace(/[،؛,;]/g, ' ').replace(/\s+/g, ' ').trim();
+  const nums = [], bad = [];
+  if (!t) return { nums, bad };
+  for (const p of t.split(' ')) {
+    if (!p) continue;
+    if (/^[-+]?(\d+(\.\d*)?|\.\d+)$/.test(p)) nums.push(parseFloat(p));
+    else bad.push(p);
+  }
+  return { nums, bad };
+}
+
+const timesAr = k => (k === 1 ? 'مرة واحدة' : k === 2 ? 'مرتين' : k + ' مرات');
+
+function statsFmt(v) {
+  if (!isFinite(v)) return '—';
+  return String(Math.round(v * 1000) / 1000);
+}
+
+function statsRun() {
+  const box = $('#statsInput');
+  if (!box) return;
+  const out = $('#statsOut'), errEl = $('#statsErr');
+  const res = statsNums(box.value);
+  const nums = res.nums, bad = res.bad;
+  if (errEl) {
+    if (bad.length) {
+      errEl.hidden = false;
+      errEl.textContent = 'مش أرقام: ' + bad.slice(0, 6).join('، ') + (bad.length > 6 ? ' …' : '');
+    } else { errEl.hidden = true; errEl.textContent = ''; }
+  }
+  if (!nums.length || bad.length) { if (out) out.hidden = true; return; }
+
+  const n = nums.length;
+  const sum = nums.reduce((a, b) => a + b, 0);
+  const mean = sum / n;
+  const sorted = nums.slice().sort((a, b) => a - b);
+  const median = n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+
+  const freq = new Map();
+  for (const x of nums) freq.set(x, (freq.get(x) || 0) + 1);
+  let maxF = 0;
+  freq.forEach(c => { if (c > maxF) maxF = c; });
+  const modes = [];
+  freq.forEach((c, v) => { if (c === maxF) modes.push(v); });
+  modes.sort((a, b) => a - b);
+
+  const dev = nums.reduce((a, x) => a + (x - mean) * (x - mean), 0);
+  const sdPop = Math.sqrt(dev / n);
+  const sdSample = n > 1 ? Math.sqrt(dev / (n - 1)) : NaN;
+
+  let modeVal, modeNote;
+  if (maxF < 2) {
+    modeVal = 'لا يوجد';
+    modeNote = 'كل القيم مختلفة — مفيش قيمة متكررة';
+  } else {
+    modeVal = modes.slice(0, 6).map(statsFmt).join(' و ') + (modes.length > 6 ? ' و…' : '');
+    modeNote = modes.length === 1
+      ? 'تكررت ' + timesAr(maxF)
+      : (modes.length === 2 ? 'منوالان' : modes.length + ' منوال') + ' — كل واحد تكرر ' + timesAr(maxF);
+  }
+
+  const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
+  set('stCount', String(n));
+  set('stMean', statsFmt(mean));
+  set('stMedian', statsFmt(median));
+  set('stMode', modeVal);
+  set('stModeNote', modeNote);
+  set('stSdSample', n > 1 ? statsFmt(sdSample) : '— (محتاج قيمتين على الأقل)');
+  set('stSdPop', statsFmt(sdPop));
+  if (out) out.hidden = false;
+}
+
+function initTools() {
+  const sw = $('#toolsSwitch');
+  if (sw) {
+    sw.addEventListener('click', e => {
+      const b = e.target.closest('button[data-tool]');
+      if (!b) return;
+      $$('#toolsSwitch button[data-tool]').forEach(x => x.classList.toggle('on', x === b));
+      const t = b.dataset.tool;
+      const c = $('#tool-calc'), st = $('#tool-stats');
+      if (c) c.hidden = t !== 'calc';
+      if (st) st.hidden = t !== 'stats';
+      if (t === 'stats') statsRun();
+    });
+  }
+  const keys = $('#calcKeys');
+  if (keys) keys.addEventListener('click', e => {
+    const b = e.target.closest('button[data-k]');
+    if (b) calcPress(b.dataset.k);
+  });
+  const si = $('#statsInput');
+  if (si) si.addEventListener('input', () => statsRun());
+  const sc = $('#statsCalc');
+  if (sc) sc.addEventListener('click', () => { statsRun(); if (si) si.blur(); });
+  const scl = $('#statsClear');
+  if (scl) scl.addEventListener('click', () => { if (si) { si.value = ''; si.focus(); } statsRun(); });
+  calcRender();
+}
+window.initTools = initTools;
+
 document.addEventListener('DOMContentLoaded', () => {
-  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTheme', 'initSW', 'initNotif', 'initAds', 'initAppUpdate'].forEach(fn => {
+  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTools', 'initTheme', 'initSW', 'initNotif', 'initAds', 'initAppUpdate'].forEach(fn => {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
   });
   loadData().then(() => {
