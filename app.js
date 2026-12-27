@@ -2690,8 +2690,28 @@ function initTools() {
 }
 window.initTools = initTools;
 
+/* ---------- الموافقة على سياسة الخصوصية: مرة واحدة أول تشغيل ---------- */
+const CONSENT_KEY = 'mt_consent_v1';
+
+function initConsent() {
+  const box = $('#consent');
+  if (!box) return;
+  let done = false;
+  try { done = localStorage.getItem(CONSENT_KEY) === '1'; } catch (e) { }
+  if (done) { try { box.remove(); } catch (e) { } return; }
+  box.hidden = false;
+  try { document.body.style.overflow = 'hidden'; } catch (e) { }
+  const btn = $('#consentOk');
+  if (btn) btn.addEventListener('click', () => {
+    try { localStorage.setItem(CONSENT_KEY, '1'); } catch (e) { }
+    try { document.body.style.overflow = ''; } catch (e) { }
+    box.remove();
+  });
+}
+window.initConsent = initConsent;
+
 document.addEventListener('DOMContentLoaded', () => {
-  ['initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTools', 'initTheme', 'initSW', 'initNotif', 'initAds', 'initAppUpdate'].forEach(fn => {
+  ['initConsent', 'initNav', 'initWelcome', 'initAssist', 'initInstall', 'initOnline', 'initPhoto', 'initTikTok', 'initTools', 'initTheme', 'initSW', 'initNotif', 'initAds', 'initAppUpdate'].forEach(fn => {
     try { if (typeof window[fn] === 'function') window[fn](); } catch (e) { console.warn(fn + ' failed:', e && e.message); }
   });
   loadData().then(() => {
