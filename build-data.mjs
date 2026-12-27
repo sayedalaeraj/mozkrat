@@ -396,7 +396,7 @@ const TT_URL = 'https://www.tiktok.com/@' + TT_HANDLE;
 const TT_NAME = 'السيد الأعرج';
 const YT_URL = 'https://www.youtube.com/@mathematicsexplanation';
 const YT_HANDLE = '@MathematicsExplanation';
-const SITE_BASE = 'https://app.akhbarona.dpdns.org/';
+const SITE_BASE = 'https://mozkrat.pages.dev/';
 const CAIRO_MS = 2 * 3600 * 1000;
 
 const isoCairo = d => new Date((d instanceof Date ? d : new Date(d)).getTime() + CAIRO_MS)
