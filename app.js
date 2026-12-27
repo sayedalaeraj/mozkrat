@@ -2453,9 +2453,17 @@ function sheetRowHTML(r, i) {
     '</tr>';
 }
 
+function sheetClassSum() {
+  const sums = SHEET.rows.map(sheetTotals).filter(t => t.cnt > 0).map(t => t.sum);
+  if (!sums.length) return null;
+  return sums.reduce((a, b) => a + b, 0);
+}
+
 function sheetSumLine() {
-  const ca = sheetClassAvg();
-  return 'عدد الطلاب: ' + SHEET.rows.length + (ca !== null ? ' · متوسط الفصل: ' + sheetFmt(ca) : '');
+  const ca = sheetClassAvg(), cs = sheetClassSum();
+  return 'عدد الطلاب: ' + SHEET.rows.length +
+    (cs !== null ? ' · مجموع الفصل: ' + sheetFmt(cs) : '') +
+    (ca !== null ? ' · متوسط الفصل: ' + sheetFmt(ca) : '');
 }
 
 function sheetRender() {
@@ -2499,7 +2507,7 @@ function sheetCopy() {
       .concat([t.cnt ? sheetFmt(t.sum) : '', t.avg !== null ? sheetFmt(t.avg) : '']).join('\t'));
   });
   lines.push(['', 'متوسط الفصل'].concat(SHEET.cols.map(() => '')).concat([sheetFmt(sheetClassAvg()), '']).join('\t'));
-  lines.push('عدد الطلاب: ' + SHEET.rows.length);
+  lines.push('عدد الطلاب: ' + SHEET.rows.length + ' · مجموع الفصل: ' + sheetFmt(sheetClassSum()));
   const txt = lines.join('\n');
   try {
     copyText(txt).then(ok => toast(ok ? 'اتنسخ الكشف' : 'مقدرتش أنسخ')).catch(() => toast('مقدرتش أنسخ'));
