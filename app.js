@@ -2216,12 +2216,13 @@ function calcPress(k) {
 
 /* ---------- إحصاء: المتوسط والوسيط والمنوال والانحراف المعياري ---------- */
 function statsNums(text) {
-  const t = calcClean(text).replace(/[،؛,;]/g, ' ').replace(/\s+/g, ' ').trim();
+  /* الفواصل المقبولة: + ، ؛ , ; / - والمسافة والسطر الجديد */
+  const t = calcClean(text).replace(/[،؛,;+/\-]/g, ' ').replace(/\s+/g, ' ').trim();
   const nums = [], bad = [];
   if (!t) return { nums, bad };
   for (const p of t.split(' ')) {
     if (!p) continue;
-    if (/^[-+]?(\d+(\.\d*)?|\.\d+)$/.test(p)) nums.push(parseFloat(p));
+    if (/^(\d+(\.\d*)?|\.\d+)$/.test(p)) nums.push(parseFloat(p));
     else bad.push(p);
   }
   return { nums, bad };
@@ -2279,6 +2280,7 @@ function statsRun() {
 
   const set = (id, v) => { const el = $('#' + id); if (el) el.textContent = v; };
   set('stCount', String(n));
+  set('stSum', statsFmt(sum));
   set('stMean', statsFmt(mean));
   set('stMedian', statsFmt(median));
   set('stMode', modeVal);
