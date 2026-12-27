@@ -2371,6 +2371,17 @@ function statsRun() {
   if (out) out.hidden = false;
 }
 
+function statsInsert(txt) {
+  const i = $('#statsInput');
+  if (!i) return;
+  const a = (typeof i.selectionStart === 'number') ? i.selectionStart : i.value.length;
+  const b = (typeof i.selectionEnd === 'number') ? i.selectionEnd : a;
+  i.value = i.value.slice(0, a) + txt + i.value.slice(b);
+  const pos = a + txt.length;
+  try { i.focus(); i.setSelectionRange(pos, pos); } catch (e) { }
+  statsRun();
+}
+
 function initTools() {
   const sw = $('#toolsSwitch');
   if (sw) {
@@ -2395,6 +2406,11 @@ function initTools() {
   });
   const si = $('#statsInput');
   if (si) si.addEventListener('input', () => statsRun());
+  const quick = $('#statsQuick');
+  if (quick) quick.addEventListener('click', e => {
+    const b = e.target.closest('button[data-ins]');
+    if (b) statsInsert(b.dataset.ins);
+  });
   const sc = $('#statsCalc');
   if (sc) sc.addEventListener('click', () => { statsRun(); if (si) si.blur(); });
   const scl = $('#statsClear');

@@ -513,6 +513,9 @@ body.inapp-open{overflow:hidden}
 .stats-label{display:block;font-size:13px;font-weight:700;margin-bottom:8px;color:var(--ink-2)}
 #statsInput{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:inherit;font-size:16px;line-height:1.9;color:var(--ink);background:#fff;resize:vertical;min-height:76px;text-align:left}
 #statsInput:focus{outline:2px solid rgba(31,138,91,.35);outline-offset:1px;border-color:transparent}
+.stats-quick{display:flex;gap:8px;margin-top:8px}
+.stats-quick button{flex:1;height:42px;border-radius:12px;background:#eef3ee;border:1px solid var(--line);color:var(--ink);font-size:20px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.stats-quick button:active{background:#e1ebe2}
 .stats-actions{display:flex;gap:8px;margin-top:10px}
 .stats-actions .btn{flex:1;justify-content:center}
 .btn-light{background:#eef3ee;color:var(--ink)}
@@ -535,6 +538,7 @@ body.inapp-open{overflow:hidden}
 [data-theme="dark"] .calc-grid button.fn{background:#1a2620;color:var(--ink-2)}
 [data-theme="dark"] .calc-grid button.eq{background:var(--brand-2);color:#fff}
 [data-theme="dark"] #statsInput{background:transparent;color:var(--ink)}
+[data-theme="dark"] .stats-quick button{background:#1c2a23;border-color:var(--line);color:var(--ink)}
 [data-theme="dark"] .btn-light{background:#1c2a23;color:var(--ink)}
 [data-theme="dark"] .stats-row strong{color:#8fe0b0}
 [data-theme="dark"] .stats-err{color:#ff9d88}
