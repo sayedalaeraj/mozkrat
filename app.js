@@ -709,6 +709,7 @@ function latestCard(g) {
     <span class="card-body">
       <span class="card-title">${esc(g.t)}</span>
       <span class="card-meta">${meta.join('')}</span>
+      ${g.files && g.files.length ? `<span class="dl-chip" data-dl="${esc(fileUrl(g.files[0]))}" role="button" tabindex="0">${ICO.dl} تحميل</span>` : ''}
     </span>
   </button>`;
 }
@@ -727,13 +728,14 @@ function cardHTML(g, feed) {
     <span class="card-body">
       <span class="card-title">${esc(g.t)}</span>
       <span class="card-meta">${meta.join('')}</span>
+      ${isPdf ? `<span class="dl-chip" data-dl="${esc(fileUrl(g.files[0]))}" role="button" tabindex="0">${ICO.dl} تحميل</span>` : ''}
       ${feed && g.d ? `<span class="card-ex">${esc(fmtDate(g.d))}</span>` : ''}
     </span>
   </button>`;
 }
 
 function fileUrl(f) {
-  return f.url ? f.url : 'https://drive.google.com/file/d/' + f.fid + '/view';
+  return f.url ? f.url : 'https://drive.google.com/uc?export=download&id=' + f.fid;
 }
 
 /* الضغط على المادة بيفتح صفحة تفاصيل كاملة جوه التطبيق */
@@ -2049,3 +2051,24 @@ document.addEventListener('DOMContentLoaded', () => {
     startVersionWatch();
   });
 });
+
+
+/* تحميل مباشر من كارت الملف: بيوقف انتشار الحدث عشان ما يفتحش صفحة التفاصيل */
+(function(){
+  const css = '.dl-chip{display:inline-flex;align-items:center;gap:4px;background:#0f5132;color:#fff;border-radius:7px;padding:4px 10px;font-size:12.5px;font-weight:700;margin-top:6px;cursor:pointer;width:max-content}'
+    + '.dl-chip svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}';
+  const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  function go(el){ const u = el && el.getAttribute('data-dl'); if(u) window.open(u,'_blank','noopener'); }
+  document.addEventListener('click', function(e){
+    const el = e.target.closest && e.target.closest('[data-dl]');
+    if(!el) return;
+    e.preventDefault(); e.stopPropagation();
+    go(el);
+  }, true);
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='Enter' && e.key!==' ') return;
+    const el = e.target.closest && e.target.closest('[data-dl]');
+    if(!el) return;
+    e.preventDefault(); e.stopPropagation(); go(el);
+  }, true);
+})();
