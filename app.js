@@ -1882,7 +1882,7 @@ function initSW() {
       /* الصفحة اللي مفتوحة أصلاً على آخر إصدار: مفيش داعي لأي تحديث */
       const swv = (await askSwVersion()) || swVerSeen;
       if (swv && swv === VERSION) { reloading = false; return; }
-      if (document.hidden) { try { location.reload(); } catch (e) { } return; }
+      try { location.reload(); } catch (e) { } return;
       showUpdateBar();
     }, 800);
   });
