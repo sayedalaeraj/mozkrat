@@ -2039,6 +2039,26 @@ window.initAds = initAds;
    كل الحساب بيتم محلي جوه التطبيق — مفيش أي طلب على الإنترنت. */
 const CALC = { e: '', last: '', done: false, bad: false };
 
+/* ---------- حفظ ذاكرة الخانات على الجهاز ---------- */
+const STORE = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { } }
+};
+const CALC_KEY = 'mt_calc_v1';
+const STATS_KEY = 'mt_stats_v1';
+
+function calcSave() { STORE.set(CALC_KEY, { e: CALC.e, last: CALC.last, done: CALC.done }); }
+function calcRestore() {
+  const d = STORE.get(CALC_KEY, null);
+  if (d && typeof d.e === 'string') {
+    CALC.e = d.e;
+    CALC.last = typeof d.last === 'string' ? d.last : '';
+    CALC.done = !!d.done;
+    CALC.bad = false;
+  }
+}
+
 function calcClean(s) {
   return String(s == null ? '' : s)
     .replace(/×/g, '*').replace(/÷/g, '/').replace(/[−–—]/g, '-').replace(/٫/g, '.')
@@ -2056,7 +2076,8 @@ function calcAutoClose(e) {
 }
 
 function calcEval(expr) {
-  const t = calcClean(expr);
+  /* الفاصلة العربية أو الإنجليزية في الآلة الحاسبة = فاصلة عشرية (2,5 = 2.5) */
+  const t = calcClean(expr).replace(/[،,]/g, '.');
   const toks = [];
   let i = 0;
   const isNum = ch => (ch >= '0' && ch <= '9') || ch === '.';
@@ -2107,7 +2128,7 @@ function calcEval(expr) {
 
   const prec = { u: 4, '^': 3, '*': 2, '/': 2, '+': 1, '-': 1 };
   const right = { '^': 1, u: 1 };
-  const precOf = tk => (tk && tk.f ? 5 : (prec[tk && tk.o] || 0));
+  const precOf = tk => (tk && tk.f ? 5 : (prec[typeof tk === 'string' ? tk : (tk && tk.o)] || 0));
   const asOut = tk => (tk && tk.f ? { f: tk.f } : { o: tk });
   const out = [], ops = [];
   for (const tk of toks) {
@@ -2211,14 +2232,14 @@ const CALC_DEL = ['√(', '∛(', 'sin(', 'cos(', 'tan(', 'log(', 'ln(', '/100',
 
 function calcPress(k) {
   if (!k) return;
-  if (k === 'C') { CALC.e = ''; CALC.last = ''; CALC.done = false; CALC.bad = false; calcRender(); return; }
+  if (k === 'C') { CALC.e = ''; CALC.last = ''; CALC.done = false; CALC.bad = false; calcSave(); calcSave(); calcRender(); return; }
   if (k === 'DEL') {
     CALC.bad = false;
-    if (CALC.done) { CALC.e = ''; CALC.last = ''; CALC.done = false; calcRender(); return; }
+    if (CALC.done) { CALC.e = ''; CALC.last = ''; CALC.done = false; calcSave(); calcSave(); calcRender(); return; }
     let cut = 1;
     for (const tok of CALC_DEL) { if (CALC.e.slice(-tok.length) === tok) { cut = tok.length; break; } }
     CALC.e = CALC.e.slice(0, -cut);
-    calcRender(); return;
+    calcSave(); calcSave(); calcRender(); return;
   }
   if (k === '=') {
     if (!CALC.e) return;
@@ -2229,7 +2250,7 @@ function calcPress(k) {
       CALC.done = true;
       CALC.bad = false;
     } catch (err) { CALC.bad = true; }
-    calcRender(); return;
+    calcSave(); calcSave(); calcRender(); return;
   }
 
   CALC.bad = false;
@@ -2240,31 +2261,31 @@ function calcPress(k) {
   const s = CALC.e;
 
   /* دوال علمية: بتتكتب زي ما هي والتعبير بيفهمها */
-  if (/^(√\(|∛\(|sin\(|cos\(|tan\(|log\(|ln\()$/.test(k)) { CALC.e = s + k; calcRender(); return; }
-  if (k === '²') { CALC.e = s + '^2'; calcRender(); return; }
-  if (k === 'π') { CALC.e = s + 'π'; calcRender(); return; }
+  if (/^(√\(|∛\(|sin\(|cos\(|tan\(|log\(|ln\()$/.test(k)) { CALC.e = s + k; calcSave(); calcRender(); return; }
+  if (k === '²') { CALC.e = s + '^2'; calcSave(); calcRender(); return; }
+  if (k === 'π') { CALC.e = s + 'π'; calcSave(); calcRender(); return; }
   if (k === '!') {
     if (!/[0-9)π]$/.test(s)) return;
-    CALC.e = s + '!'; calcRender(); return;
+    CALC.e = s + '!'; calcSave(); calcRender(); return;
   }
   if (k === 'INV') {
     const m = s.match(/(\d*\.?\d+)$/);
     if (m) CALC.e = s.slice(0, s.length - m[1].length) + '1/(' + m[1] + ')';
     else if (!s) CALC.e = '1/(';
-    calcRender(); return;
+    calcSave(); calcRender(); return;
   }
   if (k === 'NEG') {
     const w = s.match(/\(-(\d*\.?\d+)\)$/);
-    if (w) { CALC.e = s.slice(0, s.length - w[0].length) + w[1]; calcRender(); return; }
+    if (w) { CALC.e = s.slice(0, s.length - w[0].length) + w[1]; calcSave(); calcRender(); return; }
     const m = s.match(/(\d*\.?\d+)$/);
     if (!m) return;
     CALC.e = s.slice(0, s.length - m[1].length) + '(-' + m[1] + ')';
-    calcRender(); return;
+    calcSave(); calcRender(); return;
   }
   if (k === '%') {
     if (!/[0-9)]$/.test(s)) return;
     CALC.e = s + '/100';
-    calcRender(); return;
+    calcSave(); calcRender(); return;
   }
   if (k === '(' || k === ')') {
     if (k === ')') {
@@ -2273,25 +2294,25 @@ function calcPress(k) {
       if (close >= open) return;
       if (!s || /[+\-*/^(−×÷]$/.test(s)) return;
     }
-    CALC.e = s + k; calcRender(); return;
+    CALC.e = s + k; calcSave(); calcSave(); calcRender(); return;
   }
-  if (/^[0-9]$/.test(k)) { CALC.e = s + k; calcRender(); return; }
+  if (/^[0-9]$/.test(k)) { CALC.e = s + k; calcSave(); calcSave(); calcRender(); return; }
   if (k === '.') {
     const m = s.match(/(\d*\.?\d*)$/);
     const seg = m ? m[1] : '';
     if (seg.indexOf('.') > -1) return;
     CALC.e = s + (seg === '' ? '0.' : '.');
-    calcRender(); return;
+    calcSave(); calcRender(); return;
   }
   if ('+−×÷^'.indexOf(k) > -1) {
-    if (!s) { if (k === '−') CALC.e = '−'; calcRender(); return; }
+    if (!s) { if (k === '−') CALC.e = '−'; calcSave(); calcRender(); return; }
     const lastCh = s.slice(-1);
     if (/[+\-*/^−×÷]$/.test(lastCh)) {
       if (k === '−') CALC.e = s + '−';
       else CALC.e = s.slice(0, -1) + k;
-      calcRender(); return;
+      calcSave(); calcRender(); return;
     }
-    CALC.e = s + k; calcRender(); return;
+    CALC.e = s + k; calcSave(); calcRender(); return;
   }
 }
 
@@ -2606,6 +2627,13 @@ function initSheet() {
   }
 }
 
+function statsSave(v) { STORE.set(STATS_KEY, v); }
+function statsRestore() {
+  const v = STORE.get(STATS_KEY, '');
+  const i = $('#statsInput');
+  if (i && typeof v === 'string' && v) { i.value = v; statsRun(); }
+}
+
 function initTools() {
   const sw = $('#toolsSwitch');
   if (sw) {
@@ -2631,7 +2659,22 @@ function initTools() {
     });
   });
   const si = $('#statsInput');
-  if (si) si.addEventListener('input', () => statsRun());
+  if (si) {
+    si.addEventListener('input', () => { statsRun(); statsSave(si.value); });
+    statsRestore();
+  }
+  const sw2 = $('#statsWipe');
+  if (sw2) sw2.addEventListener('click', () => {
+    if (si) { si.value = ''; si.focus(); }
+    STORE.del(STATS_KEY);
+    statsRun();
+  });
+  const cw = $('#calcWipe');
+  if (cw) cw.addEventListener('click', () => {
+    CALC.e = ''; CALC.last = ''; CALC.done = false; CALC.bad = false;
+    STORE.del(CALC_KEY);
+    calcRender();
+  });
   const quick = $('#statsQuick');
   if (quick) quick.addEventListener('click', e => {
     const b = e.target.closest('button[data-ins]');
@@ -2642,6 +2685,7 @@ function initTools() {
   const scl = $('#statsClear');
   if (scl) scl.addEventListener('click', () => { if (si) { si.value = ''; si.focus(); } statsRun(); });
   try { initSheet(); } catch (e) { console.warn('sheet failed:', e && e.message); }
+  try { calcRestore(); } catch (e) { }
   calcRender();
 }
 window.initTools = initTools;
