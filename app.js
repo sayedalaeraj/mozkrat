@@ -2042,8 +2042,17 @@ const CALC = { e: '', last: '', done: false, bad: false };
 function calcClean(s) {
   return String(s == null ? '' : s)
     .replace(/×/g, '*').replace(/÷/g, '/').replace(/[−–—]/g, '-').replace(/٫/g, '.')
+    .replace(/√/g, 'sqrt').replace(/∛/g, 'cbrt').replace(/π/g, 'pi')
     .replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)))
     .replace(/[۰-۹]/g, d => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+}
+
+const CALC_FUNCS = { sqrt: 1, cbrt: 1, sin: 1, cos: 1, tan: 1, log: 1, ln: 1 };
+
+function calcAutoClose(e) {
+  const open = (e.match(/\(/g) || []).length;
+  const close = (e.match(/\)/g) || []).length;
+  return e + ')'.repeat(Math.max(0, open - close));
 }
 
 function calcEval(expr) {
@@ -2051,6 +2060,11 @@ function calcEval(expr) {
   const toks = [];
   let i = 0;
   const isNum = ch => (ch >= '0' && ch <= '9') || ch === '.';
+  const pushNum = num => {
+    const prev = toks[toks.length - 1];
+    if (prev && (prev.n !== undefined || prev.o === ')' || prev.o === '!')) toks.push({ o: '*' });
+    toks.push({ n: num });
+  };
   while (i < t.length) {
     const ch = t[i];
     if (ch === ' ') { i++; continue; }
@@ -2059,11 +2073,23 @@ function calcEval(expr) {
       while (j < t.length && isNum(t[j])) j++;
       const num = parseFloat(t.slice(i, j));
       if (!isFinite(num)) throw new Error('رقم غير صحيح');
-      const prev = toks[toks.length - 1];
-      if (prev && (prev.n !== undefined || prev.o === ')')) toks.push({ o: '*' });   /* 2(3+1) */
-      toks.push({ n: num });
+      pushNum(num);
       i = j; continue;
     }
+    if (/[a-z]/i.test(ch)) {
+      let j = i;
+      while (j < t.length && /[a-z]/i.test(t[j])) j++;
+      const name = t.slice(i, j).toLowerCase();
+      if (name === 'pi') { pushNum(Math.PI); i = j; continue; }
+      if (CALC_FUNCS[name]) {
+        const prev = toks[toks.length - 1];
+        if (prev && (prev.n !== undefined || prev.o === ')' || prev.o === '!')) toks.push({ o: '*' });
+        toks.push({ f: name });
+        i = j; continue;
+      }
+      throw new Error('دالة غير معروفة');
+    }
+    if (ch === '!') { toks.push({ o: '!' }); i++; continue; }
     if ('+-*/^()'.indexOf(ch) > -1) {
       const prev = toks[toks.length - 1];
       const atStart = !prev || prev.o === '(' || (prev.o && prev.o !== ')');
@@ -2078,35 +2104,73 @@ function calcEval(expr) {
     throw new Error('رمز غير مفهوم');
   }
   if (!toks.length) throw new Error('التعبير فاضي');
+
   const prec = { u: 4, '^': 3, '*': 2, '/': 2, '+': 1, '-': 1 };
   const right = { '^': 1, u: 1 };
+  const precOf = tk => (tk && tk.f ? 5 : (prec[tk && tk.o] || 0));
+  const asOut = tk => (tk && tk.f ? { f: tk.f } : { o: tk });
   const out = [], ops = [];
   for (const tk of toks) {
     if (tk.n !== undefined) { out.push(tk); continue; }
+    if (tk.f) { ops.push(tk); continue; }
     const o = tk.o;
+    if (o === '!') { out.push({ o: '!' }); continue; }
     if (o === '(') { ops.push(o); continue; }
     if (o === ')') {
-      while (ops.length && ops[ops.length - 1] !== '(') out.push({ o: ops.pop() });
+      while (ops.length && ops[ops.length - 1] !== '(') out.push(asOut(ops.pop()));
       if (!ops.length) throw new Error('قوس مش مغلق');
-      ops.pop(); continue;
+      ops.pop();
+      if (ops.length && ops[ops.length - 1].f) out.push(asOut(ops.pop()));
+      continue;
     }
     while (ops.length) {
       const top = ops[ops.length - 1];
       if (top === '(') break;
-      const p1 = prec[o], p2 = prec[top];
-      if (p2 > p1 || (p2 === p1 && !right[o])) out.push({ o: ops.pop() });
+      const p1 = precOf(tk), p2 = precOf(top);
+      if (p2 > p1 || (p2 === p1 && !right[o])) out.push(asOut(ops.pop()));
       else break;
     }
     ops.push(o);
   }
-  while (ops.length) { const o = ops.pop(); if (o === '(') throw new Error('قوس مش مغلق'); out.push({ o }); }
+  while (ops.length) {
+    const top = ops.pop();
+    if (top === '(') throw new Error('قوس مش مغلق');
+    out.push(asOut(top));
+  }
 
   const st = [];
+  const pop = () => { if (!st.length) throw new Error('التعبير ناقص'); return st.pop(); };
   for (const tk of out) {
     if (tk.n !== undefined) { st.push(tk.n); continue; }
-    if (tk.o === 'u') { if (!st.length) throw new Error('ناقص رقم'); st.push(-st.pop()); continue; }
-    if (st.length < 2) throw new Error('التعبير ناقص');
-    const b = st.pop(), a = st.pop();
+    if (tk.f) {
+      const v = pop();
+      let r;
+      if (tk.f === 'sqrt') { if (v < 0) throw new Error('جذر لعدد سالب'); r = Math.sqrt(v); }
+      else if (tk.f === 'cbrt') r = Math.cbrt(v);
+      else if (tk.f === 'sin') r = Math.sin(v * Math.PI / 180);
+      else if (tk.f === 'cos') r = Math.cos(v * Math.PI / 180);
+      else if (tk.f === 'tan') {
+        const d = ((v % 180) + 180) % 180;
+        if (Math.abs(d - 90) < 1e-9) throw new Error('tan مش معرّف');
+        r = Math.tan(v * Math.PI / 180);
+      }
+      else if (tk.f === 'log') { if (v <= 0) throw new Error('اللوغاريتم للأعداد الموجبة بس'); r = Math.log10(v); }
+      else if (tk.f === 'ln') { if (v <= 0) throw new Error('اللوغاريتم للأعداد الموجبة بس'); r = Math.log(v); }
+      else throw new Error('دالة غير معروفة');
+      st.push(r);
+      continue;
+    }
+    if (tk.o === '!') {
+      const v = pop();
+      if (v < 0 || Math.abs(v - Math.round(v)) > 1e-9) throw new Error('المضروب للأعداد الصحيحة الموجبة بس');
+      if (v > 170) throw new Error('الرقم كبير على المضروب');
+      let r = 1;
+      for (let k = 2; k <= Math.round(v); k++) r *= k;
+      st.push(r);
+      continue;
+    }
+    if (tk.o === 'u') { st.push(-pop()); continue; }
+    const b = pop(), a = pop();
     let v;
     if (tk.o === '+') v = a + b;
     else if (tk.o === '-') v = a - b;
@@ -2117,9 +2181,9 @@ function calcEval(expr) {
     st.push(v);
   }
   if (st.length !== 1) throw new Error('التعبير ناقص');
-  const r = st[0];
-  if (!isFinite(r)) throw new Error('الناتج مش معرّف');
-  return r;
+  const r0 = st[0];
+  if (!isFinite(r0)) throw new Error('الناتج مش معرّف');
+  return r0;
 }
 
 function calcFmt(v) {
@@ -2140,23 +2204,26 @@ function calcRender() {
   ex.textContent = CALC.e || '\u00a0';
   if (CALC.bad) { rs.textContent = 'خطأ'; return; }
   if (!CALC.e) { rs.textContent = '0'; return; }
-  try { rs.textContent = calcFmt(calcEval(CALC.e)); } catch (err) { rs.textContent = '…'; }
+  try { rs.textContent = calcFmt(calcEval(calcAutoClose(CALC.e))); } catch (err) { rs.textContent = '…'; }
 }
+
+const CALC_DEL = ['√(', '∛(', 'sin(', 'cos(', 'tan(', 'log(', 'ln(', '/100', '^2', '1/('];
 
 function calcPress(k) {
   if (!k) return;
   if (k === 'C') { CALC.e = ''; CALC.last = ''; CALC.done = false; CALC.bad = false; calcRender(); return; }
   if (k === 'DEL') {
     CALC.bad = false;
-    if (CALC.done) { CALC.e = ''; CALC.last = ''; CALC.done = false; }
-    else if (/\/100$/.test(CALC.e)) CALC.e = CALC.e.slice(0, -4);
-    else CALC.e = CALC.e.slice(0, -1);
+    if (CALC.done) { CALC.e = ''; CALC.last = ''; CALC.done = false; calcRender(); return; }
+    let cut = 1;
+    for (const tok of CALC_DEL) { if (CALC.e.slice(-tok.length) === tok) { cut = tok.length; break; } }
+    CALC.e = CALC.e.slice(0, -cut);
     calcRender(); return;
   }
   if (k === '=') {
     if (!CALC.e) return;
     try {
-      const v = calcEval(CALC.e);
+      const v = calcEval(calcAutoClose(CALC.e));
       CALC.last = CALC.e;
       CALC.e = calcFmt(v);
       CALC.done = true;
@@ -2167,11 +2234,25 @@ function calcPress(k) {
 
   CALC.bad = false;
   if (CALC.done) {
-    if (/[0-9.]/.test(k)) { CALC.e = ''; CALC.last = ''; }
+    if (/[0-9.]/.test(k) || k === 'π' || /[a-z√∛]/i.test(k)) { CALC.e = ''; CALC.last = ''; }
     CALC.done = false;
   }
   const s = CALC.e;
 
+  /* دوال علمية: بتتكتب زي ما هي والتعبير بيفهمها */
+  if (/^(√\(|∛\(|sin\(|cos\(|tan\(|log\(|ln\()$/.test(k)) { CALC.e = s + k; calcRender(); return; }
+  if (k === '²') { CALC.e = s + '^2'; calcRender(); return; }
+  if (k === 'π') { CALC.e = s + 'π'; calcRender(); return; }
+  if (k === '!') {
+    if (!/[0-9)π]$/.test(s)) return;
+    CALC.e = s + '!'; calcRender(); return;
+  }
+  if (k === 'INV') {
+    const m = s.match(/(\d*\.?\d+)$/);
+    if (m) CALC.e = s.slice(0, s.length - m[1].length) + '1/(' + m[1] + ')';
+    else if (!s) CALC.e = '1/(';
+    calcRender(); return;
+  }
   if (k === 'NEG') {
     const w = s.match(/\(-(\d*\.?\d+)\)$/);
     if (w) { CALC.e = s.slice(0, s.length - w[0].length) + w[1]; calcRender(); return; }
@@ -2304,10 +2385,13 @@ function initTools() {
       if (t === 'stats') statsRun();
     });
   }
-  const keys = $('#calcKeys');
-  if (keys) keys.addEventListener('click', e => {
-    const b = e.target.closest('button[data-k]');
-    if (b) calcPress(b.dataset.k);
+  ['#calcSci', '#calcKeys'].forEach(sel => {
+    const box = $(sel);
+    if (!box) return;
+    box.addEventListener('click', e => {
+      const b = e.target.closest('button[data-k]');
+      if (b) calcPress(b.dataset.k);
+    });
   });
   const si = $('#statsInput');
   if (si) si.addEventListener('input', () => statsRun());

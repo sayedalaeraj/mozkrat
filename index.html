@@ -333,6 +333,20 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
           <div class="calc-expr" id="calcExpr" aria-hidden="true">&nbsp;</div>
           <div class="calc-res" id="calcRes" aria-live="polite">0</div>
         </div>
+        <div class="calc-sci" id="calcSci">
+          <button data-k="√(" type="button" aria-label="الجذر التربيعي">√</button>
+          <button data-k="∛(" type="button" aria-label="الجذر التكعيبي">∛</button>
+          <button data-k="²" type="button" aria-label="تربيع">x²</button>
+          <button data-k="^" type="button" aria-label="أس">xʸ</button>
+          <button data-k="INV" type="button" aria-label="المقلوب">1/x</button>
+          <button data-k="π" type="button" aria-label="باي">π</button>
+          <button data-k="sin(" type="button">sin</button>
+          <button data-k="cos(" type="button">cos</button>
+          <button data-k="tan(" type="button">tan</button>
+          <button data-k="log(" type="button">log</button>
+          <button data-k="ln(" type="button">ln</button>
+          <button data-k="!" type="button" aria-label="مضروب">n!</button>
+        </div>
         <div class="calc-grid" id="calcKeys">
           <button class="fn" data-k="C" type="button">C</button>
           <button class="fn" data-k="DEL" type="button" aria-label="مسح آخر خانة">⌫</button>
@@ -357,6 +371,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
           <button class="fn" data-k="%" type="button" aria-label="في المية">%</button>
           <button class="eq" data-k="=" type="button">=</button>
         </div>
+        <p class="calc-note">الدوال المثلثية بالدرجات — sin 30 = 0.5 · ‏xʸ للأس · n! للمضروب</p>
       </div>
     </div>
 
@@ -576,7 +591,7 @@ gtag('js',new Date());gtag('config','G-Q02GCBL9S9');
 
 <div class="offline-pill" id="offlinePill" hidden>وضع بدون إنترنت — بتحتاج نت لفتح الملفات والفيديوهات</div>
 
-<script src="app.js?v=82" defer></script>
+<script src="app.js?v=83" defer></script>
 <script src="ads4.js?v=5" defer></script>
 <script src="assistant.js?v=10" defer></script>
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
