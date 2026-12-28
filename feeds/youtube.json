@@ -1,12 +1,20 @@
 {
  "version": 1,
- "generated_at": "2026-12-26T15:10:13+02:00",
+ "generated_at": "2026-12-28T16:29:16+02:00",
  "channel": {
   "handle": "@MathematicsExplanation",
   "url": "https://www.youtube.com/@mathematicsexplanation",
   "name": "السيد الأعرج"
  },
  "videos": [
+  {
+   "id": "jOWcb4Gr2S8",
+   "url": "https://www.youtube.com/watch?v=jOWcb4Gr2S8",
+   "title": "حل امتحان #الأزهر_الشريف كامل | رياضيات تانية إعدادي #الترم_الأول 2025/2026 خطوة بخطوة #السيد_الأعرج",
+   "published_at": "2026-12-28T15:30:26+02:00",
+   "thumbnail": "https://i.ytimg.com/vi/jOWcb4Gr2S8/hqdefault.jpg",
+   "duration": "24:33"
+  },
   {
    "id": "d11xcaJCdYE",
    "url": "https://www.youtube.com/watch?v=d11xcaJCdYE",
@@ -118,14 +126,6 @@
    "published_at": "2026-12-10T12:00:11+02:00",
    "thumbnail": "https://i.ytimg.com/vi/xVgaftLSbpY/hqdefault.jpg",
    "duration": "22:52"
-  },
-  {
-   "id": "rqshim2_D68",
-   "url": "https://www.youtube.com/watch?v=rqshim2_D68",
-   "title": "حل النموذج الاسترشادي الأول كاملًا | رياضيات تالتة إعدادي خطوة بخطوة مع #السيد_الأعرج #مذكرة_التفوق",
-   "published_at": "2026-12-08T10:00:06+02:00",
-   "thumbnail": "https://i.ytimg.com/vi/rqshim2_D68/hqdefault.jpg",
-   "duration": "15:18"
   }
  ]
 }
