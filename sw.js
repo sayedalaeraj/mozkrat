@@ -8,8 +8,8 @@
       الكاش بيتستخدم بس لو مفيش إنترنت.
    4) الأصول الثابتة (صور/خطوط/CSS/JS) هي الوحيدة اللي cache-first.
 */
-const SW_VERSION = '3.24';
-const CACHE = 'mozkrat-v3.48';
+const SW_VERSION = '3.25';
+const CACHE = 'mozkrat-v3.49';
 const SHELL = [
   './',
   'index.html',
@@ -26,8 +26,15 @@ const SHELL = [
   'icon-192.png',
   'icon-512.png',
   'maskable-512.png',
-  'apple-touch-icon.png'
+  'apple-touch-icon.png',
+  'privacy.html',
+  'privacy-zh.html',
+  'terms.html',
+  'legal.html'
 ];
+
+/* الصفحات القانونية: تفتح هي نفسها دايمًا — عمرنا ما نرجّع index.html مكانها */
+const POLICY_RE = /^\/(privacy|privacy-zh|terms|legal)\.html?$/i;
 
 /* امتدادات الأصول الثابتة اللي تتخدم من الكاش الأول */
 const STATIC_RE = /\.(css|js|mjs|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|eot|mp3|mp4|webmanifest)$/i;
@@ -81,7 +88,7 @@ async function networkFirst(req, key) {
 }
 
 /* صفحة: شبكة أولًا، ولو مفيش نت نرجّع الصفحة المخزنة */
-async function pageFirst(req, url) {
+async function pageFirst(req, url, strict) {
   const cache = await caches.open(CACHE);
   try {
     const res = await fetch(req, { cache: 'no-store' });
@@ -90,10 +97,12 @@ async function pageFirst(req, url) {
     }
     return res;
   } catch (e) {
-    const hit = (await cache.match(url.origin + url.pathname, { ignoreSearch: true })) ||
-                (await cache.match('index.html')) ||
-                (await cache.match('./'));
-    return hit || Response.error();
+    const hit = await cache.match(url.origin + url.pathname, { ignoreSearch: true });
+    if (hit) return hit;
+    /* الصفحة القانونية ما بترجعش للتطبيق أبدًا */
+    if (strict) return Response.error();
+    const shell = (await cache.match('index.html')) || (await cache.match('./'));
+    return shell || Response.error();
   }
 }
 
@@ -124,7 +133,7 @@ self.addEventListener('fetch', event => {
 
   /* 1) الصفحات (HTML): شبكة أولًا — عشان أي تعديل في التصميم/الكود يظهر فورًا */
   if (req.mode === 'navigate' || (sameOrigin && /\.html?$/i.test(url.pathname))) {
-    event.respondWith(pageFirst(req, url));
+    event.respondWith(pageFirst(req, url, sameOrigin && POLICY_RE.test(url.pathname)));
     return;
   }
 
