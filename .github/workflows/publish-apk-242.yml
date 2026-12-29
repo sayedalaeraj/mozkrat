@@ -1,0 +1,23 @@
+name: publish-apk-242
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify APK
+        run: |
+          curl -sSL -o mozkrat.apk "https://drive.usercontent.google.com/download?id=1HH-XURxRehovLPD0smMCI-oNLXRHgYWX&export=download&confirm=t"
+          echo "a8572e6a7d8bf14a8cf72ecb16019d2a  mozkrat.apk" | md5sum -c -
+      - name: Update appversion.json
+        run: |
+          printf '{"app":"2.4.2","code":14,"apk":"https://app.akhbarona.dpdns.org/mozkrat.apk"}' > appversion.json
+      - name: Commit
+        run: |
+          git config user.name "mozkrat-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add mozkrat.apk appversion.json
+          git commit -m "Publish 2.4.2 (versionCode 14) signed with the permanent release key"
+          git push
