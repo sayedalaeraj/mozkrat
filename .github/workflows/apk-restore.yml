@@ -1,0 +1,20 @@
+name: restore-apk
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch and verify APK
+        run: |
+          curl -sSL -o mozkrat.apk "https://drive.usercontent.google.com/download?id=15IssG6Rug22l9po4wTcyD8m4tNQaKTQl&export=download&confirm=t"
+          echo "95d71d0f7808d81b1fc0197e32f18495  mozkrat.apk" | md5sum -c -
+      - name: Commit APK
+        run: |
+          git config user.name "mozkrat-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add mozkrat.apk
+          git commit -m "Restore mozkrat.apk 2.4.1 (versionCode 13) signed with the permanent release key"
+          git push
