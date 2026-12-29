@@ -139,6 +139,24 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://app.akhbarona.dpdns.org/library/s/other-mozakrat.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/s/thanawi-1-mozakrat.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/s/thanawi-1-maqalat.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://app.akhbarona.dpdns.org/library/s/edadi-1-maqalat.html</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
@@ -233,6 +251,54 @@
     <lastmod>2026-12-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/mragaa-nhaeya-ryadyat-khamsa-abtdaey-2027-41-sfh-94e297.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/alzmalk-ystanf-tdrybath-alywm-astadada-llshrqya-1d8f00.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/mzkra-altfwq-mragaa-gbr-whsab-almthlthat-awly-th-445d14.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/mragaa-nhaeya-ryadyat-rabaa-abtdaey-2027-41-sfha-c1dc9c.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/thmyl-mragaa-ryadyat-rabaa-abtdaey-altrm-alawl-2-818508.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/thmyl-mragaa-ryadyat-khamsa-abtdaey-altrm-alawl-772d67.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/thmyl-mlkhs-algbr-whsab-almthlthat-awly-thanwy-a-f1b3fe.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/thmyl-mzkra-hsab-almthlthat-awly-thanwy-c42db4.html</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://app.akhbarona.dpdns.org/library/i/mlkhs-qwanyn-ryadyat-khamsa-abtdaey-altrm-alawl-ef37e3.html</loc>
@@ -463,7 +529,7 @@
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://app.akhbarona.dpdns.org/library/i/mzkra-altfwq-hsab-almthlthat-awly-thanwy-altrm-a-956f18.html</loc>
+    <loc>https://app.akhbarona.dpdns.org/library/i/mzkra-altfwq-mragaa-hsab-almthlthat-awly-thanwy-956f18.html</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
