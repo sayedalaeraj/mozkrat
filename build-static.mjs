@@ -107,10 +107,13 @@ const BLOG_PAGES = {
 };
 const blogLinksHtml = (gs) => {
   const links = BLOG_PAGES[gs] || [];
-  if (!links.length) return '';
+  const posts = pickPosts({ gs, n: 2 });
+  if (!links.length && !posts.length) return '';
+  const postLi = postsListHtml(posts);
+  const pageLi = links.map(([text, path, meta]) => `<li><a href="${BLOG_SITE}${path}" rel="noopener">${esc(text)}</a><span class="meta">${esc(meta)}</span></li>`).join('');
   return `<section class="card">
   <h2>صفحات كاملة على موقع أخبارنا</h2>
-  <ul class="list">${links.map(([text, path, meta]) => `<li><a href="${BLOG_SITE}${path}" rel="noopener">${esc(text)}</a><span class="meta">${esc(meta)}</span></li>`).join('')}</ul>
+  <ul class="list">${postLi}${pageLi}</ul>
 </section>`;
 };
 
@@ -126,6 +129,68 @@ const KIND_LABEL = new Map(KINDS.map(([k, s]) => [s, k]));
 /* ---------- قراءة البيانات ---------- */
 const data = JSON.parse(fs.readFileSync('data.json', 'utf8'));
 const items = Array.isArray(data.items) ? data.items : [];
+
+/* ---------- مقالات المدونة (لينكات عميقة حقيقية لكل صفحة) ---------- */
+const POST_RE = /\/(\d{4})\/(\d{2})\//;
+const postArticles = (Array.isArray(data.articles) ? data.articles : []).filter((a) => a && a.t && a.u && POST_RE.test(a.u));
+const AR_NORM = (s) => String(s || '').toLowerCase()
+  .replace(/[إأآا]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/[ؤئ]/g, 'ء')
+  .replace(/[^\p{L}\p{N} ]/gu, ' ').replace(/\s+/g, ' ').trim();
+const wordsOf = (s) => new Set(AR_NORM(s).split(' ').filter((w) => w.length > 2));
+const simScore = (a, hint, term) => {
+  const hw = wordsOf(hint);
+  const aw = wordsOf(a.t);
+  let sc = 0;
+  for (const w of hw) if (aw.has(w)) sc += 2;
+  if (term && a.term && a.term === term) sc += 1;
+  return sc;
+};
+const slugOfGrade = (g) => GRADE_SLUG.get(g) || 'other';
+const slugOfKind = (k) => KIND_SLUG.get(k) || 'maqalat';
+function pickPosts({ gs, ks, hint, term, n = 2 } = {}) {
+  const cmp = (a, b) => (b.sim - a.sim) || String(b.a.d || '').localeCompare(String(a.a.d || ''));
+  let picked = postArticles
+    .filter((a) => (!gs || slugOfGrade(a.g) === gs) && (!ks || slugOfKind(a.k) === ks))
+    .map((a) => ({ a, sim: hint || term ? simScore(a, hint, term) : 0 }))
+    .sort(cmp)
+    .slice(0, n);
+  if (picked.length < n) {
+    const extra = postArticles
+      .filter((a) => (!gs || slugOfGrade(a.g) === gs) && !picked.some((p) => p.a === a))
+      .map((a) => ({ a, sim: hint || term ? simScore(a, hint, term) : 0 }))
+      .sort(cmp);
+    picked = picked.concat(extra.slice(0, n - picked.length));
+  }
+  if (picked.length < n) {
+    const extra = postArticles
+      .filter((a) => !picked.some((p) => p.a === a))
+      .map((a) => ({ a, sim: hint || term ? simScore(a, hint, term) : 0 }))
+      .sort(cmp);
+    picked = picked.concat(extra.slice(0, n - picked.length));
+  }
+  return picked.map((p) => p.a);
+}
+const isPostUrl = (u) => POST_RE.test(String(u || ''));
+const NOTES_HREF = `${BLOG_SITE}${NOTES_INDEX[1]}`;
+const postsListHtml = (list) => list.map((a) => `<li><a href="${esc(a.u)}" rel="noopener">${esc(a.t)}</a><span class="meta">${a.d ? fmtDate(a.d) : ''} · مقال على موقع أخبارنا</span></li>`).join('');
+const blogPostSection = (list, heading, lead) => (list.length ? `<section class="card">
+  <h2>${esc(heading)}</h2>
+  <p>${esc(lead)}</p>
+  <ul class="list">${postsListHtml(list)}</ul>
+  <p><a href="${NOTES_HREF}" rel="noopener">كل المذكرات — قسم المذكرات على موقع أخبارنا</a></p>
+</section>` : '');
+function itemBlogBlock(g, gs, ks) {
+  const lead = 'الصفحة الكاملة للمذكرة — بالصور والشرح والملفات — على موقع أخبارنا:';
+  if (isPostUrl(g.p)) {
+    return `<section class="card"><h2>الشرح والصور</h2><p>${lead}</p><p><a class="dl" href="${esc(g.p)}" rel="noopener">${esc(g.t)} — الصفحة الكاملة</a></p></section>`;
+  }
+  const posts = pickPosts({ gs, ks, hint: g.t, term: g.term, n: 2 });
+  const extra = g.p ? `<p><a href="${esc(g.p)}" rel="noopener">صفحة المذكرة الكاملة على الموقع</a></p>` : '';
+  if (!posts.length) {
+    return `<section class="card"><h2>الشرح والصور</h2><p>${lead}</p><p><a class="dl" href="${esc(g.p || NOTES_HREF)}" rel="noopener">${esc(g.t)} — الصفحة الكاملة</a></p><p><a href="${NOTES_HREF}" rel="noopener">قسم المذكرات على موقع أخبارنا</a></p></section>`;
+  }
+  return `<section class="card"><h2>الشرح والصور</h2><p>${lead}</p><ul class="list">${postsListHtml(posts)}</ul>${extra}</section>`;
+}
 
 const groups = new Map();
 for (const it of items) {
@@ -305,7 +370,7 @@ for (const g of all) {
   </ul>
 </section>
 ${fileList(g)}
-${g.p ? `<section class="card"><h2>الشرح والصور</h2><p>الصفحة الكاملة للمذكرة — بالصور والشرح والملفات — على موقع أخبارنا:</p><p><a class="dl" href="${esc(g.p)}" rel="noopener">${esc(g.t)} — الصفحة الكاملة</a></p></section>` : ''}
+${itemBlogBlock(g, gs, ks)}
 ${related.length ? `<section class="card"><h2>مواد تانية في نفس القسم</h2><ul class="list">${related.map((x) => `<li><a href="${itemUrl(x)}">${esc(x.t)}</a><span class="meta">${esc(KIND_LABEL.get(KIND_SLUG.get(x.k) || 'maqalat'))}${x.d ? ' · ' + fmtDate(x.d) : ''}</span></li>`).join('')}</ul></section>` : ''}
 ${relatedOther.length ? `<section class="card"><h2>مواد تانية لنفس الصف</h2><ul class="list">${relatedOther.map((x) => `<li><a href="${itemUrl(x)}">${esc(x.t)}</a><span class="meta">${esc(KIND_LABEL.get(KIND_SLUG.get(x.k) || 'maqalat'))}</span></li>`).join('')}</ul></section>` : ''}`;
   const ld = {
@@ -406,6 +471,7 @@ for (const [ks, label] of KIND_LABEL) {
   <h2>اختار الصف</h2>
   <ul class="chips">${gradesHere.map(([g, s]) => `<li><a href="${comboUrl(s, ks)}">${esc(g)} (${(byKind.get(ks) || []).filter((x) => (GRADE_SLUG.get(x.g) || 'other') === s).length})</a></li>`).join('')}</ul>
 </section>
+${blogPostSection(pickPosts({ ks, n: 2 }), 'مقالات المدونة — ' + label, 'الصفحة الكاملة لكل مذكرة — بالصور والشرح والملفات — على موقع أخبارنا:')}
 ${gradesHere.map(([g, s]) => {
     const sub = (byKind.get(ks) || []).filter((x) => (GRADE_SLUG.get(x.g) || 'other') === s);
     return `<section class="card"><h2>${esc(label)} — ${esc(g)} (${sub.length})</h2><ul class="list">${sub.slice(0, 40).map((x) => `<li><a href="${itemUrl(x)}">${esc(x.t)}</a><span class="meta">${x.term ? esc(x.term) + ' · ' : ''}${x.d ? fmtDate(x.d) : ''}${x.files.length ? ' · PDF' : ''}</span></li>`).join('')}</ul></section>`;
@@ -444,6 +510,7 @@ for (const [, c] of comboPages) {
   const body = `
 <h1>${esc(title)}</h1>
 <p class="lead">${esc(desc)}</p>
+${blogPostSection(pickPosts({ gs: c.gs, ks: c.ks, n: 2 }), 'مقالات المدونة — ' + kLabel + ' ' + gLabel, 'الصفحة الكاملة لكل مذكرة — بالصور والشرح والملفات — على موقع أخبارنا:')}
 <ul class="list">${c.list.map((x) => `<li><a href="${itemUrl(x)}">${esc(x.t)}</a><span class="meta">${x.term ? esc(x.term) + ' · ' : ''}${x.d ? fmtDate(x.d) : ''}${x.files.length ? ' · PDF' : ''}</span></li>`).join('')}</ul>
 <section class="card">
   <h2>روابط سريعة</h2>
@@ -485,7 +552,8 @@ if (videos.length) {
     const u = v.id ? 'https://www.youtube.com/watch?v=' + v.id : (v.u || v.url || CHANNEL);
     return `<li><a href="${esc(u)}" rel="noopener">${esc(t)}</a><span class="meta">${v.d ? fmtDate(v.d) : ''} · يوتيوب</span></li>`;
   }).join('')}</ul>
-<section class="card"><h2>تابع القناة</h2><p><a class="dl" href="${CHANNEL}">قناة يوتيوب — ${esc(AUTHOR)}</a></p></section>`;
+<section class="card"><h2>تابع القناة</h2><p><a class="dl" href="${CHANNEL}">قناة يوتيوب — ${esc(AUTHOR)}</a></p></section>
+${blogPostSection(pickPosts({ n: 2 }), 'مقالات المدونة', 'الصفحة الكاملة لكل مذكرة — بالصور والشرح والملفات — على موقع أخبارنا:')}`;
   const ld = { '@context': 'https://schema.org', '@graph': [{ '@type': 'CollectionPage', name: 'فيديوهات شرح الرياضيات', url: SITE + '/library/videos.html', inLanguage: 'ar', mainEntity: { '@type': 'ItemList', numberOfItems: videos.length, itemListElement: videos.map((v, i) => ({ '@type': 'ListItem', position: i + 1, name: v.t || v.title || '' })) } }, crumbLd([['الرئيسية', SITE + '/'], ['المكتبة', SITE + '/library/'], ['فيديوهات', SITE + '/library/videos.html']])] };
   write('videos.html', shell({
     title: `فيديوهات شرح الرياضيات — ${AUTHOR} | ${BRAND}`,
@@ -516,6 +584,7 @@ if (videos.length) {
   <h2>أحدث المواد (${Math.min(40, all.length)})</h2>
   <ul class="list">${all.slice(0, 40).map((x) => `<li><a href="${itemUrl(x)}">${esc(x.t)}</a><span class="meta">${esc(GRADE_LABEL.get(GRADE_SLUG.get(x.g) || 'other'))} · ${esc(KIND_LABEL.get(KIND_SLUG.get(x.k) || 'maqalat'))}${x.d ? ' · ' + fmtDate(x.d) : ''}${x.files.length ? ' · PDF' : ''}</span></li>`).join('')}</ul>
 </section>
+${blogPostSection(pickPosts({ n: 3 }), 'أحدث المقالات على موقع أخبارنا', 'الصفحة الكاملة لكل مذكرة — بالصور والشرح والملفات — على موقع أخبارنا:')}
 <section class="card">
   <h2>روابط</h2>
   <ul class="chips"><li><a href="${SITE}/">التطبيق</a></li>${videos.length ? `<li><a href="${SITE}/library/videos.html">فيديوهات الشرح</a></li>` : ''}<li><a href="${BLOG}/">موقع أخبارنا</a></li><li><a href="${CHANNEL}">يوتيوب</a></li></ul>
@@ -592,7 +661,20 @@ function patchAnalytics(file, { replace = [] } = {}) {
   return `${file}: ${changed ? 'اتحدّث' : 'مافيش تغيير'}`;
 }
 
+function patchRootBlogLink(file) {
+  if (!fs.existsSync(file)) return `${file}: مش موجود`;
+  let html = fs.readFileSync(file, 'utf8');
+  if (html.includes('data-blog-link')) return `${file}: اللينك موجود`;
+  const top = pickPosts({ n: 1 });
+  const href = top.length ? top[0].u : NOTES_HREF;
+  const block = `\n<p data-blog-link style="max-width:860px;margin:14px auto;padding:0 16px;font-size:13px;text-align:center"><a href="${esc(href)}" rel="noopener">الصفحة الكاملة للمذكرة — على موقع أخبارنا</a></p>\n`;
+  if (!html.includes('</body>')) return `${file}: مفيش </body>`;
+  fs.writeFileSync(file, html.replace('</body>', block + '</body>'), 'utf8');
+  return `${file}: اتحدّث`;
+}
+
 const notes = [];
+for (const f of ['index.html', 'fr.html', 'en.html', 'tr.html', 'de.html']) notes.push(patchRootBlogLink(f));
 notes.push(patchAnalytics('index.html'));
 notes.push(patchAnalytics('privacy.html', {
   replace: [
