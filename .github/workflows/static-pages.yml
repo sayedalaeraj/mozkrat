@@ -44,7 +44,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           # بنضيف الملفات اللي موجودة بس، عشان مايفشلش لو ملف اتحذف أو لسه بيتغير
           git add -A library sitemap.xml
-          for f in index.html privacy.html; do
+          for f in index.html privacy.html fr.html en.html tr.html de.html; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           if git diff --cached --quiet; then
