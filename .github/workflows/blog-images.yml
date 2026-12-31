@@ -1,0 +1,26 @@
+name: blog-images
+on:
+  push:
+    paths:
+      - '.github/workflows/blog-images.yml'
+permissions:
+  contents: write
+jobs:
+  imgs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: fetch images
+        run: |
+          mkdir -p assets/blog
+          for n in 1 2 3 4; do
+            curl -sSL "https://mozkrat.pages.dev/assets/blog/aoa-openmic-2027-$n.jpg" -o "assets/blog/aoa-openmic-2027-$n.jpg"
+          done
+          ls -l assets/blog
+      - name: commit
+        run: |
+          git config user.name mozkrat-bot
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/blog
+          git commit -m "Add blog images aoa-openmic-2027 1-4" || echo nothing-to-commit
+          git push
