@@ -7,16 +7,23 @@
     var z = ZONES[slot.dataset.size || 'small'];
     if (!z || !z.key) { slot.hidden = true; return; }
     slot.dataset.loaded = '1';
-    window.atOptions = { key: z.key, format: 'iframe', height: z.height, width: z.width, params: {} };
-    var tag = document.createElement('script');
-    tag.type = 'text/javascript';
-    tag.setAttribute('data-cfasync', 'false');
-    tag.src = 'https://bauval.org/22/' + z.key;
-    slot.appendChild(tag);
+    /* التاج جوه إطار معزول (sandbox) عشان أي إعلان ما يقدرش يودّي الصفحة كلها لمكان تاني */
+    var doc = '<!doctype html><meta charset="utf-8">' +
+      '<style>html,body{margin:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;overflow:hidden}</style>' +
+      '<scr' + 'ipt>atOptions={key:"' + z.key + '",format:"iframe",height:' + z.height + ',width:' + z.width + ',params:{}};</scr' + 'ipt>' +
+      '<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + z.key + '"></scr' + 'ipt>';
+    var f = document.createElement('iframe');
+    f.title = 'إعلان';
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    f.setAttribute('scrolling', 'no');
+    f.style.cssText = 'width:' + z.width + 'px;max-width:100%;height:' + z.height + 'px;border:0;display:block;background:transparent';
+    f.srcdoc = doc;
+    slot.appendChild(f);
     var tries = 0;
     var check = function () {
       tries++;
-      var filled = !!slot.querySelector('iframe[src], img, ins');
+      var filled = false;
+      try { var d = f.contentDocument; filled = !!(d && d.querySelector('iframe[src], img, ins')); } catch (e) { }
       if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
       if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
       setTimeout(check, 3000);
