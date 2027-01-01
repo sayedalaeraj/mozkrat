@@ -16,7 +16,7 @@
     var tries = 0;
     var check = function () {
       tries++;
-      var filled = !!slot.querySelector('iframe, img, ins');
+      var filled = !!slot.querySelector('iframe[src], img, ins');
       if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
       if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
       setTimeout(check, 3000);
