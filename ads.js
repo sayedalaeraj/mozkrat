@@ -4,6 +4,7 @@
   var ZONES = { small: { key: 'fc1887855fbd6b013a2567d2b6290d4e', width: 320, height: 50 } };
   function mount(slot) {
     if (!slot || slot.dataset.loaded) return;
+    if (/\bpages\.dev$/i.test(location.hostname)) { slot.hidden = true; return; }
     var z = ZONES[slot.dataset.size || 'small'];
     if (!z || !z.key) { slot.hidden = true; return; }
     slot.dataset.loaded = '1';
