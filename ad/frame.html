@@ -35,7 +35,7 @@
     var filled = false;
     try { filled = !!(document.querySelector('iframe[src], img, ins, object, embed')); } catch (e) { }
     if (filled) { report(true); return; }
-    if (tries >= 8) { report(false); return; }
+    if (tries >= 17) { report(false); return; }
     setTimeout(check, 1500);
   })();
 })();
