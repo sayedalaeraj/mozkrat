@@ -14,18 +14,23 @@
     slot.dataset.mkAd = '1';
     var z = ZONES[slot.dataset.size || 'small'] || ZONES.small;
     slot.style.cssText = 'display:flex;justify-content:center;align-items:center;margin:14px 0;min-height:0;overflow:hidden';
-    /* التاج بيتحط في الصفحة مباشرة (مش جوه إطار)، والحجم بيبان بس لما إعلان فعلي يترسم */
-    window.atOptions = { key: z.key, format: 'iframe', height: z.height, width: z.width, params: {} };
-    var tag = document.createElement('script');
-    tag.type = 'text/javascript';
-    tag.setAttribute('data-cfasync', 'false');
-    tag.src = 'https://bauval.org/22/' + z.key;
-    slot.appendChild(tag);
-    /* لو الشبكة مرجّعتش إعلان، نخفي المكان بدل ما يبان فراغ */
+    /* التاج جوه إطار معزول (sandbox) عشان أي إعلان ما يقدرش يودّي التطبيق كله لمكان تاني */
+    var doc = '<!doctype html><meta charset="utf-8">' +
+      '<style>html,body{margin:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;overflow:hidden}</style>' +
+      '<scr' + 'ipt>atOptions={key:"' + z.key + '",format:"iframe",height:' + z.height + ',width:' + z.width + ',params:{}};</scr' + 'ipt>' +
+      '<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + z.key + '"></scr' + 'ipt>';
+    var f = document.createElement('iframe');
+    f.title = 'إعلان';
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+    f.setAttribute('scrolling', 'no');
+    f.style.cssText = 'width:' + z.width + 'px;max-width:100%;height:' + z.height + 'px;border:0;display:block;background:transparent';
+    f.srcdoc = doc;
+    slot.appendChild(f);
     var tries = 0;
     var watch = function () {
       tries++;
-      var ad = slot.querySelector('iframe[src], img, ins');
+      var ad = false;
+      try { var d = f.contentDocument; ad = !!(d && d.querySelector('iframe[src], img, ins')); } catch (e) { }
       if (ad) { slot.style.minHeight = z.height + 'px'; return; }
       if (tries >= 5) { slot.style.display = 'none'; return; }
       setTimeout(watch, 3000);
