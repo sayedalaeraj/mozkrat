@@ -11,21 +11,30 @@
     /* الإعلان في إطار من صفحة حقيقية على نفس الدومين + sandbox بيمنع التحويل التلقائي */
     var f = document.createElement('iframe');
     f.title = 'إعلان';
-    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms allow-top-navigation-by-user-activation');
+    f.setAttribute('sandbox', 'allow-scripts');
     f.setAttribute('scrolling', 'no');
     f.style.cssText = 'width:' + z.width + 'px;max-width:100%;height:' + z.height + 'px;border:0;display:block;background:transparent';
     f.src = 'ad/frame.html?k=' + encodeURIComponent(z.key) + '&w=' + z.width + '&h=' + z.height;
     slot.appendChild(f);
-    var tries = 0;
-    var check = function () {
-      tries++;
-      var filled = false;
-      try { var d = f.contentDocument; filled = !!(d && d.querySelector('iframe[src], img, ins')); } catch (e) { }
-      if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
-      if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
-      setTimeout(check, 3000);
+    /* الإطار معزول تمامًا: بنعرف فيه إعلان ولا لأ من رسالة الإطار نفسه */
+    var done = false;
+    var onMsg = function (ev) {
+      if (ev.source !== f.contentWindow) return;
+      var d = ev.data || {};
+      if (d.mkad !== 1) return;
+      done = true;
+      if (d.filled) { slot.hidden = false; slot.dataset.empty = ''; }
+      else { slot.hidden = true; slot.dataset.empty = '1'; }
+      window.removeEventListener('message', onMsg);
     };
-    setTimeout(check, 3000);
+    window.addEventListener('message', onMsg);
+    setTimeout(function () {
+      if (done) return;
+      done = true;
+      slot.hidden = true;
+      slot.dataset.empty = '1';
+      window.removeEventListener('message', onMsg);
+    }, 20000);
   }
 
   /* نفس رقم الإصدار من المصدر الواحد (version.json → app) للصفحات اللي مش بتحمّل ver.js */
