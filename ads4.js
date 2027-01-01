@@ -18,7 +18,7 @@
     /* الإعلان في إطار من صفحة حقيقية على نفس الدومين + sandbox بيمنع التحويل التلقائي */
     var f = document.createElement('iframe');
     f.title = 'إعلان';
-    f.setAttribute('sandbox', 'allow-scripts');
+    f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
     f.setAttribute('scrolling', 'no');
     f.style.cssText = 'width:' + z.width + 'px;max-width:100%;height:' + z.height + 'px;border:0;display:block;background:transparent';
     f.src = 'ad/frame.html?k=' + encodeURIComponent(z.key) + '&w=' + z.width + '&h=' + z.height;
