@@ -18,21 +18,29 @@
     /* الإعلان في إطار من صفحة حقيقية على نفس الدومين + sandbox بيمنع التحويل التلقائي */
     var f = document.createElement('iframe');
     f.title = 'إعلان';
-    f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-forms allow-top-navigation-by-user-activation');
+    f.setAttribute('sandbox', 'allow-scripts');
     f.setAttribute('scrolling', 'no');
     f.style.cssText = 'width:' + z.width + 'px;max-width:100%;height:' + z.height + 'px;border:0;display:block;background:transparent';
     f.src = 'ad/frame.html?k=' + encodeURIComponent(z.key) + '&w=' + z.width + '&h=' + z.height;
     slot.appendChild(f);
-    var tries = 0;
-    var watch = function () {
-      tries++;
-      var ad = false;
-      try { var d = f.contentDocument; ad = !!(d && d.querySelector('iframe[src], img, ins')); } catch (e) { }
-      if (ad) { slot.style.minHeight = z.height + 'px'; return; }
-      if (tries >= 5) { slot.style.display = 'none'; return; }
-      setTimeout(watch, 3000);
+    /* الإطار معزول تمامًا: بنعرف فيه إعلان ولا لأ من رسالة الإطار نفسه */
+    var done = false;
+    var onMsg = function (ev) {
+      if (ev.source !== f.contentWindow) return;
+      var d = ev.data || {};
+      if (d.mkad !== 1) return;
+      done = true;
+      if (d.filled) { slot.style.minHeight = z.height + 'px'; }
+      else { slot.style.display = 'none'; }
+      window.removeEventListener('message', onMsg);
     };
-    setTimeout(watch, 3000);
+    window.addEventListener('message', onMsg);
+    setTimeout(function () {
+      if (done) return;
+      done = true;
+      slot.style.display = 'none';
+      window.removeEventListener('message', onMsg);
+    }, 20000);
   }
   var pending = null;
   function scan() {
