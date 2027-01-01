@@ -1990,7 +1990,7 @@ function mountAdSlot(slot) {
   let tries = 0;
   const check = () => {
     tries++;
-    const filled = !!slot.querySelector('iframe, img, ins');
+    const filled = !!slot.querySelector('iframe[src], img, ins');
     if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
     if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
     setTimeout(check, 3000);
