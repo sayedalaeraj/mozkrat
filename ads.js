@@ -23,18 +23,20 @@
       var d = ev.data || {};
       if (d.mkad !== 1) return;
       done = true;
-      if (d.filled) { slot.hidden = false; slot.dataset.empty = ''; }
-      else { slot.hidden = true; slot.dataset.empty = '1'; }
+      /* المساحة بتفضل ظاهرة حتى لو الإعلان اتأخر */
+      slot.hidden = false;
+      slot.dataset.empty = d.filled ? '' : '1';
       window.removeEventListener('message', onMsg);
     };
     window.addEventListener('message', onMsg);
     setTimeout(function () {
       if (done) return;
       done = true;
-      slot.hidden = true;
+      /* مهلة 25 ثانية من غير إخفاء: الموضع بيفضل محجوز */
+      slot.hidden = false;
       slot.dataset.empty = '1';
       window.removeEventListener('message', onMsg);
-    }, 20000);
+    }, 25000);
   }
 
   /* نفس رقم الإصدار من المصدر الواحد (version.json → app) للصفحات اللي مش بتحمّل ver.js */
