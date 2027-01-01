@@ -139,13 +139,13 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://app.akhbarona.dpdns.org/library/s/other-malazem.html</loc>
+    <loc>https://app.akhbarona.dpdns.org/library/s/thanawi-1-mozakrat.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://app.akhbarona.dpdns.org/library/s/thanawi-1-mozakrat.html</loc>
+    <loc>https://app.akhbarona.dpdns.org/library/s/other-malazem.html</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
@@ -257,6 +257,18 @@
     <lastmod>2027-01-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/mragaa-lyla-alamthan-ryadyat-tanya-eadady-altrm-7d4b00.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://app.akhbarona.dpdns.org/library/i/mzkra-altfwq-hlwl-alnmazg-alastrshadya-alkhmsa-a-56fc92.html</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://app.akhbarona.dpdns.org/library/i/alryadyat-alaama-algz-althany-alnhayat-wqanwn-gy-a605fc.html</loc>
