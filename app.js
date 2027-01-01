@@ -1969,6 +1969,7 @@ const AD_ZONES = {
 function mountAdSlot(slot) {
   if (!slot || slot.dataset.loaded) return;
   if (slot.closest('#welcome, .welcome, #splash, .splash, #loading, .loading')) { slot.hidden = true; return; }
+  if (/\bpages\.dev$/i.test(location.hostname)) { slot.hidden = true; return; }
   const z = AD_ZONES[slot.dataset.size || 'small'];
   if (!z || !z.key) { slot.hidden = true; return; }
   slot.dataset.loaded = '1';
