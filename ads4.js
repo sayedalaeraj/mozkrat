@@ -3,8 +3,8 @@
 (function () {
   'use strict';
   var ZONES = {
-    small: { key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 },
-    square: { key: '919c8019ff098965e7d872af101fac5d', width: 300, height: 250 }
+    small: { key: 'fc1887855fbd6b013a2567d2b6290d4e', width: 320, height: 50 },
+    square: { key: 'e532d3e1088ea5091941e89f74a1329a', width: 300, height: 250 }
   };
   var HOME = ['home-top', 'home-mid', 'home-mid2', 'home-bottom'];
   function frame(z) {
