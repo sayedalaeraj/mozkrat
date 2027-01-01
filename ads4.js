@@ -30,17 +30,18 @@
       var d = ev.data || {};
       if (d.mkad !== 1) return;
       done = true;
-      if (d.filled) { slot.style.minHeight = z.height + 'px'; }
-      else { slot.style.display = 'none'; }
+      /* المساحة بتفضل محجوزة حتى لو الإعلان اتأخر — الموضع مش بيختفي */
+      slot.style.minHeight = z.height + 'px';
       window.removeEventListener('message', onMsg);
     };
     window.addEventListener('message', onMsg);
     setTimeout(function () {
       if (done) return;
       done = true;
-      slot.style.display = 'none';
+      /* لو الإطار ما بلّغش في 25 ثانية: نسيب المساحة محجوزة بدل ما نخفي الموضع */
+      slot.style.minHeight = z.height + 'px';
       window.removeEventListener('message', onMsg);
-    }, 20000);
+    }, 25000);
   }
   var pending = null;
   function scan() {
