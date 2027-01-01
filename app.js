@@ -93,7 +93,7 @@ function toGroups(items) {
 }
 
 const REFRESH_MS = 60 * 1000;          /* الفيد المباشر كل دقيقة */
-const VERSION_MS = 5000;               /* فحص البصمة كل ٥ ثواني */
+const VERSION_MS = 4000;               /* فحص البصمة كل ٤ ثواني (ملف صغير ~52 بايت) */
 const YT_MS = 5 * 60 * 1000;           /* يوتيوب عبر proxy كل 5 دقايق */
 const YT_BACKOFF = 30 * 60 * 1000;     /* لو الـproxy فشل منحاولش تاني بسرعة */
 const CHANNEL_ID = 'UC1Zn4Q2_3b_af_LYBshjEQg';
