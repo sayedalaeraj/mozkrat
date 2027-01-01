@@ -7,41 +7,30 @@
     square: { key: 'e532d3e1088ea5091941e89f74a1329a', width: 300, height: 250 }
   };
   var HOME = ['home-top', 'home-mid', 'home-mid2', 'home-bottom'];
-  function frame(z) {
-    var doc = '<!doctype html><meta charset="utf-8">' +
-      '<style>html,body{margin:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;overflow:hidden}</style>' +
-      '<scr' + 'ipt>atOptions={key:"' + z.key + '",format:"iframe",height:' + z.height + ',width:' + z.width + ',params:{}};</scr' + 'ipt>' +
-      '<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + z.key + '"></scr' + 'ipt>';
-    var f = document.createElement('iframe');
-    f.title = 'إعلان';
-    f.setAttribute('scrolling', 'no');
-    f.setAttribute('loading', 'lazy');
-
-    f.style.cssText = 'width:' + z.width + 'px;max-width:100%;height:' + z.height + 'px;border:0;display:block;background:transparent';
-    f.srcdoc = doc;
-    return f;
-  }
   function mount(slot) {
     if (!slot || slot.dataset.mkAd) return;
     var name = slot.dataset.ad || '';
     if (HOME.indexOf(name) < 0) return;
     slot.dataset.mkAd = '1';
     var z = ZONES[slot.dataset.size || 'small'] || ZONES.small;
-    slot.style.cssText = 'display:flex;justify-content:center;align-items:center;margin:14px 0;min-height:' + z.height + 'px;overflow:hidden';
-    var f = frame(z);
-    slot.appendChild(f);
-    /* لو الشبكة مرجّعتش إعلان، نخفي المكان بدل ما يبان فراغ (بنسيب وقت للتحميل) */
+    slot.style.cssText = 'display:flex;justify-content:center;align-items:center;margin:14px 0;min-height:0;overflow:hidden';
+    /* التاج بيتحط في الصفحة مباشرة (مش جوه إطار)، والحجم بيبان بس لما إعلان فعلي يترسم */
+    window.atOptions = { key: z.key, format: 'iframe', height: z.height, width: z.width, params: {} };
+    var tag = document.createElement('script');
+    tag.type = 'text/javascript';
+    tag.setAttribute('data-cfasync', 'false');
+    tag.src = 'https://bauval.org/22/' + z.key;
+    slot.appendChild(tag);
+    /* لو الشبكة مرجّعتش إعلان، نخفي المكان بدل ما يبان فراغ */
     var tries = 0;
     var watch = function () {
       tries++;
-      try {
-        var d = f.contentDocument;
-        if (d && d.body && d.body.children.length > 0) { return; }
-        if (tries >= 4) { slot.style.display = 'none'; return; }
-      } catch (e) { if (tries >= 4) { slot.style.display = 'none'; return; } }
-      setTimeout(watch, 6000);
+      var ad = slot.querySelector('iframe[src], img, ins');
+      if (ad) { slot.style.minHeight = z.height + 'px'; return; }
+      if (tries >= 5) { slot.style.display = 'none'; return; }
+      setTimeout(watch, 3000);
     };
-    setTimeout(watch, 6000);
+    setTimeout(watch, 3000);
   }
   var pending = null;
   function scan() {
