@@ -1973,71 +1973,30 @@ function mountAdSlot(slot) {
   if (!z || !z.key) { slot.hidden = true; return; }
   slot.dataset.loaded = '1';
 
-  /* Adsterra tag runs directly in this page, not in a wrapper iframe. */
-  window.atOptions = {
-    key: z.key,
-    format: 'iframe',
-    height: z.height,
-    width: z.width,
-    params: {}
-  };
-  const tag = document.createElement('script');
-  tag.type = 'text/javascript';
-  tag.setAttribute('data-cfasync', 'false');
-  tag.src = `https://bauval.org/22/${z.key}`;
-  slot.appendChild(tag);
+  /* التاج جوه إطار معزول (sandbox) عشان الإعلان ما يقدرش يودّي التطبيق كله لمكان تاني */
+  const doc = '<!doctype html><meta charset="utf-8">' +
+    '<style>html,body{margin:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;overflow:hidden}</style>' +
+    '<scr' + 'ipt>atOptions={key:"' + z.key + '",format:"iframe",height:' + z.height + ',width:' + z.width + ',params:{}};</scr' + 'ipt>' +
+    '<scr' + 'ipt data-cfasync="false" src="https://bauval.org/22/' + z.key + '"></scr' + 'ipt>';
+  const f = document.createElement('iframe');
+  f.title = 'إعلان';
+  f.setAttribute('sandbox', 'allow-scripts allow-same-origin');
+  f.setAttribute('scrolling', 'no');
+  f.style.cssText = 'width:' + z.width + 'px;max-width:100%;height:' + z.height + 'px;border:0;display:block;background:transparent';
+  f.srcdoc = doc;
+  slot.appendChild(f);
 
   let tries = 0;
   const check = () => {
     tries++;
-    const filled = !!slot.querySelector('iframe[src], img, ins');
+    let filled = false;
+    try { const d = f.contentDocument; filled = !!(d && d.querySelector('iframe[src], img, ins')); } catch (e) { }
     if (filled) { slot.hidden = false; slot.dataset.empty = ''; return; }
     if (tries >= 10) { slot.hidden = true; slot.dataset.empty = '1'; return; }
     setTimeout(check, 3000);
   };
   setTimeout(check, 3000);
 }
-/* بانر واحد في آخر محتوى كل صفحة (المكتبة/الفيديوهات/الصف/تواصل) قبل الفوتر */
-function ensureViewAds() {
-  ['lib', 'vid', 'grade', 'me'].forEach((id) => {
-    const v = document.getElementById('view-' + id);
-    if (!v) return;
-    if (!v.querySelector('.ad-slot[data-ad="view-' + id + '"]')) {
-      const d = document.createElement('div');
-      d.className = 'ad-slot';
-      d.setAttribute('data-ad', 'view-' + id);
-      d.setAttribute('data-size', 'small');
-      v.appendChild(d);
-    }
-    if (!v.querySelector('.ad-slot[data-ad="view-top-' + id + '"]')) {
-      const t = document.createElement('div');
-      t.className = 'ad-slot';
-      t.setAttribute('data-ad', 'view-top-' + id);
-      t.setAttribute('data-size', 'small');
-      v.insertBefore(t, v.firstChild);
-    }
-  });
-}
-function initAds() {
-  try { ensureViewAds(); } catch (e) { }
-  const slots = Array.from(document.querySelectorAll('.ad-slot'));
-  if (!slots.length) return;
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => {
-        if (e.isIntersecting) { mountAdSlot(e.target); io.unobserve(e.target); }
-      });
-    }, { rootMargin: '250px 0px' });
-    slots.forEach((s) => io.observe(s));
-  } else {
-    slots.forEach(mountAdSlot);
-  }
-}
-window.initAds = initAds;
-
-/* ================= أدوات: آلة حاسبة + متوسط/وسيط/منوال/انحراف معياري =================
-   كل الحساب بيتم محلي جوه التطبيق — مفيش أي طلب على الإنترنت. */
-const CALC = { e: '', last: '', done: false, bad: false };
 
 /* ---------- حفظ ذاكرة الخانات على الجهاز ---------- */
 const STORE = {
