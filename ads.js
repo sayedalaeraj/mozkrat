@@ -1,7 +1,7 @@
 /* بانر واحد في آخر المحتوى للصفحات الساكنة (اللغات وصفحات المكتبة) — بانر بس، بدون بوب أب */
 (function () {
   'use strict';
-  var ZONES = { small: { key: 'eab6fde4609275c36a4b3ace22c813e8', width: 320, height: 50 } };
+  var ZONES = { small: { key: 'fc1887855fbd6b013a2567d2b6290d4e', width: 320, height: 50 } };
   function mount(slot) {
     if (!slot || slot.dataset.loaded) return;
     var z = ZONES[slot.dataset.size || 'small'];
