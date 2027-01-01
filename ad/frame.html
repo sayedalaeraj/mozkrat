@@ -9,19 +9,35 @@
 <body>
 <script>
 /* إطار إعلان واحد: بياخد الزون من الرابط (k) والمقاس (w,h) ويحمّل تاج Adsterra.
-   الصفحة دي بتتحمّل في iframe معزول عن التحكم في الصفحة الأم. */
+   الصفحة دي بتتحمّل في iframe معزول تمامًا (sandbox="allow-scripts" بس، من غير same-origin
+   ومن غير popups ومن غير top-navigation) — يعني مستحيل تغيّر صفحة التطبيق أو تفتح نافذة.
+   بتبلّغ الصفحة الأم إن الإعلان اترسم ولا لأ عن طريق postMessage. */
 (function () {
   var q = new URLSearchParams(location.search);
   var k = String(q.get('k') || '').replace(/[^a-f0-9]/gi, '');
   var w = parseInt(q.get('w') || '320', 10);
   var h = parseInt(q.get('h') || '50', 10);
-  if (!k) return;
+  function report(filled) {
+    try { parent.postMessage({ mkad: 1, filled: !!filled, h: h }, '*'); } catch (e) { }
+  }
+  if (!k) { report(false); return; }
   window.atOptions = { key: k, format: 'iframe', height: h, width: w, params: {} };
   var s = document.createElement('script');
   s.type = 'text/javascript';
   s.setAttribute('data-cfasync', 'false');
   s.src = 'https://bauval.org/22/' + k;
+  s.onerror = function () { report(false); };
   document.body.appendChild(s);
+
+  var tries = 0;
+  (function check() {
+    tries++;
+    var filled = false;
+    try { filled = !!(document.querySelector('iframe[src], img, ins, object, embed')); } catch (e) { }
+    if (filled) { report(true); return; }
+    if (tries >= 8) { report(false); return; }
+    setTimeout(check, 1500);
+  })();
 })();
 </script>
 </body>
