@@ -12,6 +12,7 @@
     var name = slot.dataset.ad || '';
     if (HOME.indexOf(name) < 0) return;
     slot.dataset.mkAd = '1';
+    if (/\bpages\.dev$/i.test(location.hostname)) { slot.style.display = 'none'; return; }
     var z = ZONES[slot.dataset.size || 'small'] || ZONES.small;
     slot.style.cssText = 'display:flex;justify-content:center;align-items:center;margin:14px 0;min-height:0;overflow:hidden';
     /* الإعلان في إطار من صفحة حقيقية على نفس الدومين + sandbox بيمنع التحويل التلقائي */
